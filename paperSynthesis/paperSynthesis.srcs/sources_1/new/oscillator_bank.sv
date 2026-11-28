@@ -292,6 +292,7 @@ module oscillator_bank #(
     logic signed [MIX_WIDTH-1:0] mix_sum;
     logic signed [MIX_WIDTH-1:0] mix_scaled;
     
+    // TODO: Implement 32-bit audio so we don't have to right shift away information
     always_comb begin
         mix_sum = '0;
     
