@@ -94,12 +94,12 @@ module paper_synth_top(
     assign reset_ah = reset_rtl_0;
     
     // Temporary VGA output
-    always_comb begin
-        if (drawX[4] ^ drawY[4])
-            rgb = 12'hF60;
-        else
-            rgb = 12'h135;
-    end
+//    always_comb begin
+//        if (drawX[4] ^ drawY[4])
+//            rgb = 12'hF60;
+//        else
+//            rgb = 12'h135;
+//    end
     
     // MIDI is valid if midi_toggle has changed
     always_ff @(posedge sys_clk_100) begin
@@ -182,6 +182,7 @@ module paper_synth_top(
         .clk_out1(clk_25MHz),
         .clk_out2(clk_125MHz),
         .clk_out3(clk_12MHz), // Intended to be around 6.144MHz, actually 6.14754MHz.
+        .clk_out4(S_CAM_XCLK),
         .reset(reset_ah),
         .locked(locked),
         .clk_in1(Clk) //Sync with MicroBlaze peripheral clock
@@ -229,7 +230,10 @@ module paper_synth_top(
         .S_PCLK(S_CAM_PCLK),
         .S_DATA(S_CAM_DATA),
         
-        .S_XCLK(S_CAM_XCLK)
+        .disp_drawX(drawX),
+        .disp_drawY(drawY),
+        .disp_pixel_clk(clk_25MHz),
+        .disp_rgb(rgb)
     );
     
     //VGA Sync signal generator

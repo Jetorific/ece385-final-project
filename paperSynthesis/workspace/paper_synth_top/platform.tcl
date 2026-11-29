@@ -51,3 +51,17 @@ platform active {paper_synth_top}
 platform config -updatehw {C:/Xilinx/VivadoProjects/ece385-final-project/paperSynthesis/paper_synth_top.xsa}
 platform clean
 platform generate
+platform active {paper_synth_top}
+platform config -updatehw {C:/Xilinx/VivadoProjects/ece385-final-project/paperSynthesis/paper_synth_top.xsa}
+platform clean
+platform config -updatehw {C:/Xilinx/VivadoProjects/ece385-final-project/paperSynthesis/paper_synth_top.xsa}
+platform config -updatehw {C:/Xilinx/VivadoProjects/ece385-final-project/paperSynthesis/paper_synth_top.xsa}
+platform config -updatehw {C:/Xilinx/VivadoProjects/ece385-final-project/paperSynthesis/paper_synth_top.xsa}
+bsp reload
+platform config -updatehw {C:/Xilinx/VivadoProjects/ece385-final-project/paperSynthesis/paper_synth_top.xsa}
+bsp reload
+bsp reload
+platform clean
+catch {bsp regenerate}
+platform clean
+platform generate

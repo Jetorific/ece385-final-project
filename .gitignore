@@ -32,6 +32,10 @@
 !*.coe
 !*.mem
 
+# Bitstreams and XSA
+!*.bit
+!*.xsa
+
 # Zip files
 !*.zip
 

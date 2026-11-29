@@ -8,6 +8,7 @@
 #include "lw_usb/transfer.h"
 #include "lw_usb/HID.h"
 #include "lw_usb/MIDI.h"
+#include "OV7670.h"
 
 #include "xparameters.h"
 #include <xgpio.h>
@@ -93,6 +94,8 @@ int main() {
 	MAX3421E_init();
 	xil_printf("initializing USB...\n");
 	USB_init();
+	xil_printf("initializing OV7670...\n");
+	OV7670_init();
 	while (1) {
 		//A tick here means one loop through the USB main handler
 		xil_printf(".");
