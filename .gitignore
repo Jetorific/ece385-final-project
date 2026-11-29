@@ -4,6 +4,8 @@
 !.gitignore
 !IP/**
 !scripts/**
+!mem/**
+!images/**
 
 !.gitattributes
 
