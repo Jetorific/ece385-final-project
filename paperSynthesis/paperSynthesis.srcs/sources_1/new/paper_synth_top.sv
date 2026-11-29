@@ -89,7 +89,8 @@ module paper_synth_top(
     logic [11:0] rgb;
     logic reset_ah;
     
-    logic cam_scl, cam_scl_t, cam_sda, cam_sda_t;
+    logic cam_scl, cam_scl_i, cam_scl_t;
+    logic cam_sda, cam_sda_i, cam_sda_t;
     
     assign reset_ah = reset_rtl_0;
     
@@ -166,16 +167,16 @@ module paper_synth_top(
         .sys_clk_100(sys_clk_100),
         .sys_aresetn(sys_aresetn),
         
-        .iic_rtl_0_scl_i(S_CAM_SCL),
+        .iic_rtl_0_scl_i(cam_scl_i),
         .iic_rtl_0_scl_o(cam_scl),
         .iic_rtl_0_scl_t(cam_scl_t),
-        .iic_rtl_0_sda_i(S_CAM_SDA),
+        .iic_rtl_0_sda_i(cam_sda_i),
         .iic_rtl_0_sda_o(cam_sda),
         .iic_rtl_0_sda_t(cam_sda_t)
     );
     
-    assign S_CAM_SCL = cam_scl_t ? cam_scl : 1'bz;
-    assign S_CAM_SDA = cam_sda_t ? cam_sda : 1'bz;
+    IOBUF scl_iobuf (.I(cam_scl), .O(cam_scl_i), .T(cam_scl_t), .IO(S_CAM_SCL));
+    IOBUF sda_iobuf (.I(cam_sda), .O(cam_sda_i), .T(cam_sda_t), .IO(S_CAM_SDA));
         
     //clock wizard configured with a 1x and 5x clock for HDMI. Also generating sample clock for audio interface.
     clk_wiz_0 clk_wiz (

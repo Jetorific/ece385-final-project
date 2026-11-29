@@ -2,8 +2,20 @@
 #ifndef _OV7670_H_
 #define _OV7670_H_
 
+#include "xil_types.h"
+#include "xparameters.h"
+
 #define IIC_BASE XPAR_AXI_IIC_0_BASEADDR   // check the name in xparameters.h
 #define OV_ADDR  0x21                      // 7-bit
+
+// Read from register on OV7670
+u8 ov_read(u8 reg);
+
+// Write to register on OV7670 and returns 1 on success, 0 on failure
+int ov_write(u8 reg, u8 val);
+
+// Initialize OV7670 camera device
+int OV7670_init(void);
 
 // The following list of definitions is credited to Jonathan Corbet, referenced from the offial datasheet.
 // His code can be found here: https://codebrowser.dev/linux/linux/drivers/media/i2c/ov7670.c.html

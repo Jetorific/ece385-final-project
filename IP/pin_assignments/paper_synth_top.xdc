@@ -88,23 +88,6 @@ set_property -dict {PACKAGE_PIN R16 IOSTANDARD TMDS_33} [get_ports {hdmi_tmds_da
 set_property -dict {PACKAGE_PIN R14 IOSTANDARD TMDS_33} [get_ports {hdmi_tmds_data_p[2]}]
 
 
-set_property PACKAGE_PIN F14 [get_ports S_LRCK]
-set_property PACKAGE_PIN F15 [get_ports S_DIN]
-set_property PACKAGE_PIN H13 [get_ports S_BCK]
-set_property IOSTANDARD LVCMOS33 [get_ports S_BCK]
-set_property IOSTANDARD LVCMOS33 [get_ports S_DIN]
-set_property IOSTANDARD LVCMOS33 [get_ports S_LRCK]
-
-
-set_property MARK_DEBUG true [get_nets S_BCK_OBUF]
-set_property MARK_DEBUG true [get_nets S_DIN_OBUF]
-set_property MARK_DEBUG true [get_nets S_LRCK_OBUF]
-
-set_property MARK_DEBUG true [get_nets clk_25MHz]
-set_property MARK_DEBUG true [get_nets clk_125MHz]
-set_property MARK_DEBUG true [get_nets Clk_IBUF]
-
-
 set_property IOSTANDARD LVCMOS25 [get_ports {sw_i[15]}]
 set_property IOSTANDARD LVCMOS25 [get_ports {sw_i[14]}]
 set_property IOSTANDARD LVCMOS25 [get_ports {sw_i[13]}]
