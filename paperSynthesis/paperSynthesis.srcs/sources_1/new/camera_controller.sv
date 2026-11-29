@@ -19,21 +19,15 @@
 // 
 //////////////////////////////////////////////////////////////////////////////////
 
-
+// For purpose of receiving VGA camera data and providing a suitable access point
+//  to the MicroBlaze. Will be turned into an IP. Does not handle OV7670 setup/config.
 module camera_controller(
     input logic S_VS,
     input logic S_HS,
     input logic S_PCLK,
     input logic [7:0] S_DATA,
-    
-    output logic S_SCL,
-    output logic S_XCLK,
-    
-    inout wire S_SDA
+
+    output logic S_XCLK
 );
-    logic sda, sda_o;
-    logic wen;
-    assign S_SDA = wen ? sda_o : 1'bz;
-    
     
 endmodule

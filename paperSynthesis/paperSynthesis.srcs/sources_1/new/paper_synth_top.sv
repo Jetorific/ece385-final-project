@@ -52,9 +52,18 @@ module paper_synth_top(
     output logic [3:0] hex_gridB,
     
     // I2S outputs
-    output logic S_BCK,
-    output logic S_DIN,
-    output logic S_LRCK
+    output logic S_IIS_BCK,
+    output logic S_IIS_DIN,
+    output logic S_IIS_LRCK,
+    
+    // OV7670 camera
+    input logic S_CAM_VS,
+    input logic S_CAM_HS,
+    input logic S_CAM_PCLK,
+    input logic [7:0] S_CAM_DATA,
+    inout wire S_CAM_SDA,
+    inout wire S_CAM_SCL,
+    output logic S_CAM_XCLK
 );
     logic sys_clk_100;
     logic sys_aresetn;
@@ -80,8 +89,11 @@ module paper_synth_top(
     logic [11:0] rgb;
     logic reset_ah;
     
+    logic cam_scl, cam_scl_t, cam_sda, cam_sda_t;
+    
     assign reset_ah = reset_rtl_0;
     
+    // Temporary VGA output
     always_comb begin
         if (drawX[4] ^ drawY[4])
             rgb = 12'hF60;
@@ -152,8 +164,18 @@ module paper_synth_top(
         .gpio_midi_o_tri_o(midi_data),
         .gpio_midi_toggle_tri_o(midi_toggle),
         .sys_clk_100(sys_clk_100),
-        .sys_aresetn(sys_aresetn)
+        .sys_aresetn(sys_aresetn),
+        
+        .iic_rtl_0_scl_i(S_CAM_SCL),
+        .iic_rtl_0_scl_o(cam_scl),
+        .iic_rtl_0_scl_t(cam_scl_t),
+        .iic_rtl_0_sda_i(S_CAM_SDA),
+        .iic_rtl_0_sda_o(cam_sda),
+        .iic_rtl_0_sda_t(cam_sda_t)
     );
+    
+    assign S_CAM_SCL = cam_scl_t ? cam_scl : 1'bz;
+    assign S_CAM_SDA = cam_sda_t ? cam_sda : 1'bz;
         
     //clock wizard configured with a 1x and 5x clock for HDMI. Also generating sample clock for audio interface.
     clk_wiz_0 clk_wiz (
@@ -165,6 +187,8 @@ module paper_synth_top(
         .clk_in1(Clk) //Sync with MicroBlaze peripheral clock
     );
     
+    // Oscillator bank receives MIDI data and performs wavetable synthesis
+    //  Note: Will be moved to separate IP later
     oscillator_bank #(
         .NUM_OSCILLATORS(8)
     ) osc_bank (
@@ -182,6 +206,7 @@ module paper_synth_top(
     assign ch0 = {{2{audio_hold[15]}}, audio_hold, 14'b0};
     assign ch1 = ch0;
     
+    // Audio interface receives audio data and transmits it to P5102A DAC via IIS
     audio_interface audio (
         .bck(clk_12MHz), // Choosing 6MHz instead of the generated 3MHz gets a 96kHz sample rate
         .reset(sys_reset_ah),
@@ -189,10 +214,22 @@ module paper_synth_top(
         .ch1(ch1), // Right channel
         .ack_toggle(ack_toggle),
         
-        .S_BCK(S_BCK),
-        .S_DIN(S_DIN),
-        .S_LRCK(S_LRCK),
+        .S_BCK(S_IIS_BCK),
+        .S_DIN(S_IIS_DIN),
+        .S_LRCK(S_IIS_LRCK),
         .req_toggle(req_toggle)
+    );
+    
+    // Camera controller outputs pixel data from OV7670 camera
+    //  Note: Does not initialize/configure camera
+    //  Note: Will be moved to separate IP later
+    camera_controller cam_ctrl (
+        .S_VS(S_CAM_VS),
+        .S_HS(S_CAM_HS),
+        .S_PCLK(S_CAM_PCLK),
+        .S_DATA(S_CAM_DATA),
+        
+        .S_XCLK(S_CAM_XCLK)
     );
     
     //VGA Sync signal generator
