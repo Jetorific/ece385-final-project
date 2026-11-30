@@ -198,3 +198,11 @@ set_property PACKAGE_PIN H16 [get_ports {S_CAM_DATA[7]}]
 set_property PACKAGE_PIN G16 [get_ports {S_CAM_DATA[5]}]
 set_property PACKAGE_PIN C11 [get_ports {S_CAM_DATA[3]}]
 set_property PACKAGE_PIN D10 [get_ports {S_CAM_DATA[1]}]
+
+set_property MARK_DEBUG true [get_nets cam_scl_i]
+set_property MARK_DEBUG true [get_nets cam_sda_i]
+set_property MARK_DEBUG true [get_nets S_CAM_HS_IBUF]
+set_property MARK_DEBUG true [get_nets S_CAM_XCLK_OBUF]
+set_property MARK_DEBUG true [get_nets S_CAM_VS_IBUF]
+set_property MARK_DEBUG false [get_nets S_CAM_PCLK_IBUF]
+

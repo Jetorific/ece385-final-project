@@ -87,6 +87,7 @@ module paper_synth_top(
 
     logic hsync, vsync, vde;
     logic [11:0] rgb;
+    logic [11:0] cam_rgb;
     logic reset_ah;
     
     logic cam_scl, cam_scl_i, cam_scl_t;
@@ -95,12 +96,16 @@ module paper_synth_top(
     assign reset_ah = reset_rtl_0;
     
     // Temporary VGA output
-//    always_comb begin
-//        if (drawX[4] ^ drawY[4])
-//            rgb = 12'hF60;
-//        else
-//            rgb = 12'h135;
-//    end
+    always_comb begin
+        if (sw_i[0]) begin
+            rgb = cam_rgb;
+        end else begin
+            if (drawX[4] ^ drawY[4])
+                rgb = 12'hF60;
+            else
+                rgb = 12'h135;
+        end
+    end
     
     // MIDI is valid if midi_toggle has changed
     always_ff @(posedge sys_clk_100) begin
@@ -234,7 +239,7 @@ module paper_synth_top(
         .disp_drawX(drawX),
         .disp_drawY(drawY),
         .disp_pixel_clk(clk_25MHz),
-        .disp_rgb(rgb)
+        .disp_rgb(cam_rgb)
     );
     
     //VGA Sync signal generator
