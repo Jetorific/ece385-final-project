@@ -1,3 +1,4 @@
+set_property MARK_DEBUG false [get_nets S_CAM_PCLK_IBUF]
 create_clock -period 10.000 -name clk_100 -waveform {0.000 5.000} [get_ports Clk]
 
 set_property IOSTANDARD LVCMOS33 [get_ports Clk]
@@ -204,5 +205,7 @@ set_property MARK_DEBUG true [get_nets cam_sda_i]
 set_property MARK_DEBUG true [get_nets S_CAM_HS_IBUF]
 set_property MARK_DEBUG true [get_nets S_CAM_XCLK_OBUF]
 set_property MARK_DEBUG true [get_nets S_CAM_VS_IBUF]
-set_property MARK_DEBUG false [get_nets S_CAM_PCLK_IBUF]
 
+
+create_clock -period 41.667 -name cam_pclk [get_ports S_CAM_PCLK]
+set_false_path -from [get_ports {S_CAM_PCLK S_CAM_VS S_CAM_HS {S_CAM_DATA[*]}}]

@@ -231,6 +231,7 @@ module paper_synth_top(
     //  Note: Does not initialize/configure camera
     //  Note: Will be moved to separate IP later
     camera_controller cam_ctrl (
+        .clk(sys_clk_100),
         .S_VS(S_CAM_VS),
         .S_HS(S_CAM_HS),
         .S_PCLK(S_CAM_PCLK),
