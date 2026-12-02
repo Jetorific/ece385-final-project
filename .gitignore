@@ -7,6 +7,8 @@
 !mem/**
 !images/**
 
+!/**/.metadata/**
+
 !.gitattributes
 
 # HDL sources and headers

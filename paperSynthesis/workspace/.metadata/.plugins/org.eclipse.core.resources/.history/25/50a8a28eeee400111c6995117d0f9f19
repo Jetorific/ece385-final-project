@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="ASCII"?>
+<sdkproject:SdkProject xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:sdkproject="http://www.xilinx.com/sdkproject" name="paper_synthesis" location="X:/Xilinx/VivadoProjects/final-project/paperSynthesis/workspace/paper_synthesis" platform="X:/Xilinx/VivadoProjects/final-project/paperSynthesis/workspace/paper_synth_top/export/paper_synth_top/paper_synth_top.xpfm" platformUID="xilinx:::0.0(custom)" systemProject="paper_synthesis_system" sysConfig="paper_synth_top" runtime="cpp" cpu="standalone_microblaze_0" cpuInstance="microblaze_0" os="standalone" mssSignature="a4639b5913e49d3be4c48d342bee592f">
+  <configuration name="Debug" id="xilinx.gnu.mb.exe.debug.1493330157">
+    <configBuildOptions xsi:type="sdkproject:SdkOptions"/>
+    <lastBuildOptions xsi:type="sdkproject:SdkOptions"/>
+  </configuration>
+  <configuration name="Release" id="xilinx.gnu.mb.exe.release.547916552" dirty="true">
+    <configBuildOptions xsi:type="sdkproject:SdkOptions"/>
+  </configuration>
+  <template appTemplateName="hello_world"/>
+</sdkproject:SdkProject>
