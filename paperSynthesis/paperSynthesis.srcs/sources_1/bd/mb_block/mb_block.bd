@@ -19,6 +19,18 @@
         "ilmb_bram_if_cntlr": "",
         "lmb_bram": ""
       },
+      "microblaze_0_axi_intc": "",
+      "microblaze_0_xlconcat": "",
+      "mdm_1": "",
+      "clk_wiz_1": "",
+      "rst_clk_wiz_1_100M": "",
+      "gpio_usb_rst": "",
+      "gpio_usb_int": "",
+      "axi_uartlite_0": "",
+      "spi_usb": "",
+      "timer_usb_axi": "",
+      "axi_iic_0": "",
+      "gpio_midi": "",
       "microblaze_0_axi_periph": {
         "xbar": "",
         "s00_couplers": {},
@@ -30,19 +42,7 @@
         "m05_couplers": {},
         "m06_couplers": {},
         "m07_couplers": {}
-      },
-      "microblaze_0_axi_intc": "",
-      "microblaze_0_xlconcat": "",
-      "mdm_1": "",
-      "clk_wiz_1": "",
-      "rst_clk_wiz_1_100M": "",
-      "gpio_usb_rst": "",
-      "gpio_usb_int": "",
-      "axi_uartlite_0": "",
-      "spi_usb": "",
-      "timer_usb_axi": "",
-      "gpio_midi": "",
-      "axi_iic_0": ""
+      }
     },
     "interface_ports": {
       "gpio_usb_rst": {
@@ -408,8 +408,23 @@
             "xci_path": "ip\\mb_block_lmb_bram_0\\mb_block_lmb_bram_0.xci",
             "inst_hier_path": "microblaze_0_local_memory/lmb_bram",
             "parameters": {
+              "Enable_B": {
+                "value": "Use_ENB_Pin"
+              },
               "Memory_Type": {
                 "value": "True_Dual_Port_RAM"
+              },
+              "Port_B_Clock": {
+                "value": "100"
+              },
+              "Port_B_Enable_Rate": {
+                "value": "100"
+              },
+              "Port_B_Write_Rate": {
+                "value": "50"
+              },
+              "Use_RSTB_Pin": {
+                "value": "true"
               },
               "use_bram_block": {
                 "value": "BRAM_Controller"
@@ -460,8 +475,8 @@
             "ports": [
               "SYS_Rst",
               "dlmb_v10/SYS_Rst",
-              "dlmb_bram_if_cntlr/LMB_Rst",
               "ilmb_v10/SYS_Rst",
+              "dlmb_bram_if_cntlr/LMB_Rst",
               "ilmb_bram_if_cntlr/LMB_Rst"
             ]
           },
@@ -469,10 +484,140 @@
             "ports": [
               "LMB_Clk",
               "dlmb_v10/LMB_Clk",
-              "dlmb_bram_if_cntlr/LMB_Clk",
               "ilmb_v10/LMB_Clk",
+              "dlmb_bram_if_cntlr/LMB_Clk",
               "ilmb_bram_if_cntlr/LMB_Clk"
             ]
+          }
+        }
+      },
+      "microblaze_0_axi_intc": {
+        "vlnv": "xilinx.com:ip:axi_intc:4.1",
+        "xci_name": "mb_block_microblaze_0_axi_intc_0",
+        "xci_path": "ip\\mb_block_microblaze_0_axi_intc_0\\mb_block_microblaze_0_axi_intc_0.xci",
+        "inst_hier_path": "microblaze_0_axi_intc",
+        "parameters": {
+          "C_HAS_FAST": {
+            "value": "1"
+          }
+        }
+      },
+      "microblaze_0_xlconcat": {
+        "vlnv": "xilinx.com:ip:xlconcat:2.1",
+        "xci_name": "mb_block_microblaze_0_xlconcat_0",
+        "xci_path": "ip\\mb_block_microblaze_0_xlconcat_0\\mb_block_microblaze_0_xlconcat_0.xci",
+        "inst_hier_path": "microblaze_0_xlconcat",
+        "parameters": {
+          "NUM_PORTS": {
+            "value": "4"
+          }
+        }
+      },
+      "mdm_1": {
+        "vlnv": "xilinx.com:ip:mdm:3.2",
+        "xci_name": "mb_block_mdm_1_0",
+        "xci_path": "ip\\mb_block_mdm_1_0\\mb_block_mdm_1_0.xci",
+        "inst_hier_path": "mdm_1"
+      },
+      "clk_wiz_1": {
+        "vlnv": "xilinx.com:ip:clk_wiz:6.0",
+        "xci_name": "mb_block_clk_wiz_1_0",
+        "xci_path": "ip\\mb_block_clk_wiz_1_0\\mb_block_clk_wiz_1_0.xci",
+        "inst_hier_path": "clk_wiz_1",
+        "parameters": {
+          "PRIM_SOURCE": {
+            "value": "Single_ended_clock_capable_pin"
+          }
+        }
+      },
+      "rst_clk_wiz_1_100M": {
+        "vlnv": "xilinx.com:ip:proc_sys_reset:5.0",
+        "xci_name": "mb_block_rst_clk_wiz_1_100M_0",
+        "xci_path": "ip\\mb_block_rst_clk_wiz_1_100M_0\\mb_block_rst_clk_wiz_1_100M_0.xci",
+        "inst_hier_path": "rst_clk_wiz_1_100M"
+      },
+      "gpio_usb_rst": {
+        "vlnv": "xilinx.com:ip:axi_gpio:2.0",
+        "xci_name": "mb_block_axi_gpio_0_0",
+        "xci_path": "ip\\mb_block_axi_gpio_0_0\\mb_block_axi_gpio_0_0.xci",
+        "inst_hier_path": "gpio_usb_rst"
+      },
+      "gpio_usb_int": {
+        "vlnv": "xilinx.com:ip:axi_gpio:2.0",
+        "xci_name": "mb_block_axi_gpio_1_0",
+        "xci_path": "ip\\mb_block_axi_gpio_1_0\\mb_block_axi_gpio_1_0.xci",
+        "inst_hier_path": "gpio_usb_int",
+        "parameters": {
+          "C_ALL_INPUTS": {
+            "value": "1"
+          },
+          "C_GPIO_WIDTH": {
+            "value": "1"
+          },
+          "C_INTERRUPT_PRESENT": {
+            "value": "1"
+          }
+        }
+      },
+      "axi_uartlite_0": {
+        "vlnv": "xilinx.com:ip:axi_uartlite:2.0",
+        "xci_name": "mb_block_axi_uartlite_0_0",
+        "xci_path": "ip\\mb_block_axi_uartlite_0_0\\mb_block_axi_uartlite_0_0.xci",
+        "inst_hier_path": "axi_uartlite_0",
+        "parameters": {
+          "C_BAUDRATE": {
+            "value": "115200"
+          }
+        }
+      },
+      "spi_usb": {
+        "vlnv": "xilinx.com:ip:axi_quad_spi:3.2",
+        "xci_name": "mb_block_axi_quad_spi_0_0",
+        "xci_path": "ip\\mb_block_axi_quad_spi_0_0\\mb_block_axi_quad_spi_0_0.xci",
+        "inst_hier_path": "spi_usb",
+        "parameters": {
+          "C_SCK_RATIO": {
+            "value": "4"
+          },
+          "C_USE_STARTUP": {
+            "value": "0"
+          }
+        }
+      },
+      "timer_usb_axi": {
+        "vlnv": "xilinx.com:ip:axi_timer:2.0",
+        "xci_name": "mb_block_axi_timer_0_0",
+        "xci_path": "ip\\mb_block_axi_timer_0_0\\mb_block_axi_timer_0_0.xci",
+        "inst_hier_path": "timer_usb_axi",
+        "parameters": {
+          "enable_timer2": {
+            "value": "0"
+          }
+        }
+      },
+      "axi_iic_0": {
+        "vlnv": "xilinx.com:ip:axi_iic:2.1",
+        "xci_name": "mb_block_axi_iic_0_0",
+        "xci_path": "ip\\mb_block_axi_iic_0_0\\mb_block_axi_iic_0_0.xci",
+        "inst_hier_path": "axi_iic_0"
+      },
+      "gpio_midi": {
+        "vlnv": "xilinx.com:ip:axi_gpio:2.0",
+        "xci_name": "mb_block_axi_gpio_0_1",
+        "xci_path": "ip\\mb_block_axi_gpio_0_1\\mb_block_axi_gpio_0_1.xci",
+        "inst_hier_path": "gpio_midi",
+        "parameters": {
+          "C_ALL_OUTPUTS": {
+            "value": "1"
+          },
+          "C_ALL_OUTPUTS_2": {
+            "value": "1"
+          },
+          "C_GPIO2_WIDTH": {
+            "value": "1"
+          },
+          "C_IS_DUAL": {
+            "value": "1"
           }
         }
       },
@@ -1391,136 +1536,6 @@
             ]
           }
         }
-      },
-      "microblaze_0_axi_intc": {
-        "vlnv": "xilinx.com:ip:axi_intc:4.1",
-        "xci_name": "mb_block_microblaze_0_axi_intc_0",
-        "xci_path": "ip\\mb_block_microblaze_0_axi_intc_0\\mb_block_microblaze_0_axi_intc_0.xci",
-        "inst_hier_path": "microblaze_0_axi_intc",
-        "parameters": {
-          "C_HAS_FAST": {
-            "value": "1"
-          }
-        }
-      },
-      "microblaze_0_xlconcat": {
-        "vlnv": "xilinx.com:ip:xlconcat:2.1",
-        "xci_name": "mb_block_microblaze_0_xlconcat_0",
-        "xci_path": "ip\\mb_block_microblaze_0_xlconcat_0\\mb_block_microblaze_0_xlconcat_0.xci",
-        "inst_hier_path": "microblaze_0_xlconcat",
-        "parameters": {
-          "NUM_PORTS": {
-            "value": "4"
-          }
-        }
-      },
-      "mdm_1": {
-        "vlnv": "xilinx.com:ip:mdm:3.2",
-        "xci_name": "mb_block_mdm_1_0",
-        "xci_path": "ip\\mb_block_mdm_1_0\\mb_block_mdm_1_0.xci",
-        "inst_hier_path": "mdm_1"
-      },
-      "clk_wiz_1": {
-        "vlnv": "xilinx.com:ip:clk_wiz:6.0",
-        "xci_name": "mb_block_clk_wiz_1_0",
-        "xci_path": "ip\\mb_block_clk_wiz_1_0\\mb_block_clk_wiz_1_0.xci",
-        "inst_hier_path": "clk_wiz_1",
-        "parameters": {
-          "PRIM_SOURCE": {
-            "value": "Single_ended_clock_capable_pin"
-          }
-        }
-      },
-      "rst_clk_wiz_1_100M": {
-        "vlnv": "xilinx.com:ip:proc_sys_reset:5.0",
-        "xci_name": "mb_block_rst_clk_wiz_1_100M_0",
-        "xci_path": "ip\\mb_block_rst_clk_wiz_1_100M_0\\mb_block_rst_clk_wiz_1_100M_0.xci",
-        "inst_hier_path": "rst_clk_wiz_1_100M"
-      },
-      "gpio_usb_rst": {
-        "vlnv": "xilinx.com:ip:axi_gpio:2.0",
-        "xci_name": "mb_block_axi_gpio_0_0",
-        "xci_path": "ip\\mb_block_axi_gpio_0_0\\mb_block_axi_gpio_0_0.xci",
-        "inst_hier_path": "gpio_usb_rst"
-      },
-      "gpio_usb_int": {
-        "vlnv": "xilinx.com:ip:axi_gpio:2.0",
-        "xci_name": "mb_block_axi_gpio_1_0",
-        "xci_path": "ip\\mb_block_axi_gpio_1_0\\mb_block_axi_gpio_1_0.xci",
-        "inst_hier_path": "gpio_usb_int",
-        "parameters": {
-          "C_ALL_INPUTS": {
-            "value": "1"
-          },
-          "C_GPIO_WIDTH": {
-            "value": "1"
-          },
-          "C_INTERRUPT_PRESENT": {
-            "value": "1"
-          }
-        }
-      },
-      "axi_uartlite_0": {
-        "vlnv": "xilinx.com:ip:axi_uartlite:2.0",
-        "xci_name": "mb_block_axi_uartlite_0_0",
-        "xci_path": "ip\\mb_block_axi_uartlite_0_0\\mb_block_axi_uartlite_0_0.xci",
-        "inst_hier_path": "axi_uartlite_0",
-        "parameters": {
-          "C_BAUDRATE": {
-            "value": "115200"
-          }
-        }
-      },
-      "spi_usb": {
-        "vlnv": "xilinx.com:ip:axi_quad_spi:3.2",
-        "xci_name": "mb_block_axi_quad_spi_0_0",
-        "xci_path": "ip\\mb_block_axi_quad_spi_0_0\\mb_block_axi_quad_spi_0_0.xci",
-        "inst_hier_path": "spi_usb",
-        "parameters": {
-          "C_SCK_RATIO": {
-            "value": "4"
-          },
-          "C_USE_STARTUP": {
-            "value": "0"
-          }
-        }
-      },
-      "timer_usb_axi": {
-        "vlnv": "xilinx.com:ip:axi_timer:2.0",
-        "xci_name": "mb_block_axi_timer_0_0",
-        "xci_path": "ip\\mb_block_axi_timer_0_0\\mb_block_axi_timer_0_0.xci",
-        "inst_hier_path": "timer_usb_axi",
-        "parameters": {
-          "enable_timer2": {
-            "value": "0"
-          }
-        }
-      },
-      "gpio_midi": {
-        "vlnv": "xilinx.com:ip:axi_gpio:2.0",
-        "xci_name": "mb_block_axi_gpio_0_1",
-        "xci_path": "ip\\mb_block_axi_gpio_0_1\\mb_block_axi_gpio_0_1.xci",
-        "inst_hier_path": "gpio_midi",
-        "parameters": {
-          "C_ALL_OUTPUTS": {
-            "value": "1"
-          },
-          "C_ALL_OUTPUTS_2": {
-            "value": "1"
-          },
-          "C_GPIO2_WIDTH": {
-            "value": "1"
-          },
-          "C_IS_DUAL": {
-            "value": "1"
-          }
-        }
-      },
-      "axi_iic_0": {
-        "vlnv": "xilinx.com:ip:axi_iic:2.1",
-        "xci_name": "mb_block_axi_iic_0_0",
-        "xci_path": "ip\\mb_block_axi_iic_0_0\\mb_block_axi_iic_0_0.xci",
-        "inst_hier_path": "axi_iic_0"
       }
     },
     "interface_nets": {
@@ -1675,28 +1690,28 @@
         "ports": [
           "clk_wiz_1/clk_out1",
           "microblaze_0/Clk",
-          "microblaze_0_axi_periph/ACLK",
-          "microblaze_0_axi_periph/S00_ACLK",
-          "microblaze_0_axi_periph/M00_ACLK",
           "microblaze_0_axi_intc/s_axi_aclk",
           "microblaze_0_axi_intc/processor_clk",
           "microblaze_0_local_memory/LMB_Clk",
           "rst_clk_wiz_1_100M/slowest_sync_clk",
           "gpio_usb_rst/s_axi_aclk",
-          "microblaze_0_axi_periph/M01_ACLK",
           "gpio_usb_int/s_axi_aclk",
-          "microblaze_0_axi_periph/M02_ACLK",
           "axi_uartlite_0/s_axi_aclk",
-          "microblaze_0_axi_periph/M03_ACLK",
           "spi_usb/s_axi_aclk",
-          "microblaze_0_axi_periph/M04_ACLK",
           "spi_usb/ext_spi_clk",
           "timer_usb_axi/s_axi_aclk",
-          "microblaze_0_axi_periph/M05_ACLK",
-          "gpio_midi/s_axi_aclk",
-          "microblaze_0_axi_periph/M06_ACLK",
           "sys_clk_100",
           "axi_iic_0/s_axi_aclk",
+          "gpio_midi/s_axi_aclk",
+          "microblaze_0_axi_periph/ACLK",
+          "microblaze_0_axi_periph/S00_ACLK",
+          "microblaze_0_axi_periph/M00_ACLK",
+          "microblaze_0_axi_periph/M01_ACLK",
+          "microblaze_0_axi_periph/M02_ACLK",
+          "microblaze_0_axi_periph/M03_ACLK",
+          "microblaze_0_axi_periph/M04_ACLK",
+          "microblaze_0_axi_periph/M05_ACLK",
+          "microblaze_0_axi_periph/M06_ACLK",
           "microblaze_0_axi_periph/M07_ACLK"
         ]
       },
@@ -1728,24 +1743,24 @@
       "rst_clk_wiz_1_100M_peripheral_aresetn": {
         "ports": [
           "rst_clk_wiz_1_100M/peripheral_aresetn",
+          "microblaze_0_axi_intc/s_axi_aresetn",
+          "gpio_usb_rst/s_axi_aresetn",
+          "gpio_usb_int/s_axi_aresetn",
+          "axi_uartlite_0/s_axi_aresetn",
+          "spi_usb/s_axi_aresetn",
+          "timer_usb_axi/s_axi_aresetn",
+          "sys_aresetn",
+          "axi_iic_0/s_axi_aresetn",
+          "gpio_midi/s_axi_aresetn",
           "microblaze_0_axi_periph/ARESETN",
           "microblaze_0_axi_periph/S00_ARESETN",
           "microblaze_0_axi_periph/M00_ARESETN",
-          "microblaze_0_axi_intc/s_axi_aresetn",
-          "gpio_usb_rst/s_axi_aresetn",
           "microblaze_0_axi_periph/M01_ARESETN",
-          "gpio_usb_int/s_axi_aresetn",
           "microblaze_0_axi_periph/M02_ARESETN",
-          "axi_uartlite_0/s_axi_aresetn",
           "microblaze_0_axi_periph/M03_ARESETN",
-          "spi_usb/s_axi_aresetn",
           "microblaze_0_axi_periph/M04_ARESETN",
-          "timer_usb_axi/s_axi_aresetn",
           "microblaze_0_axi_periph/M05_ARESETN",
-          "gpio_midi/s_axi_aresetn",
           "microblaze_0_axi_periph/M06_ARESETN",
-          "sys_aresetn",
-          "axi_iic_0/s_axi_aresetn",
           "microblaze_0_axi_periph/M07_ARESETN"
         ]
       },
@@ -1855,9 +1870,9 @@
     },
     "elf_association": {
       "file": {
-        "name": "C:/Xilinx/VivadoProjects/ece385-final-project/paperSynthesis/workspace/paper_synthesis/Debug/paper_synthesis.elf",
+        "name": "X:/Xilinx/VivadoProjects/final-project/paperSynthesis/workspace/paper_synthesis/Debug/paper_synthesis.elf",
         "type": "ELF",
-        "checksum": "2043807856",
+        "checksum": "1190649723",
         "IsVisible": "1",
         "ScopedToRef": "mb_block",
         "ScopedToCell": [

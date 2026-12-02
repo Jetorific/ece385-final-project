@@ -31,7 +31,7 @@ XTmrCtr Usb_timer;
 //Initialization of SPI port is already done for you
 void SPI_init() {
 
-	xil_printf("Initializing SPI\n");
+	xil_printf("Initializing SPI\r\n");
 
 	ConfigPtr = XSpi_LookupConfig(XPAR_SPI_USB_DEVICE_ID);
 	if (ConfigPtr == NULL) {
@@ -192,10 +192,10 @@ void MAX3421E_reset(void) {
 
 	//hardware reset, then software reset
 	XGpio_DiscreteClear(&Gpio_rst, 1, 0x1);
-	xil_printf ("Holding USB in Reset\n");
+	xil_printf ("Holding USB in Reset\r\n");
 	for (int delay = 0; delay < 0x7FFFF; delay ++){}
 	XGpio_DiscreteSet(&Gpio_rst, 1, 0x1);
-	xil_printf ("Revision is: %d, if this reads 0 check your MAXreg_rd \n", MAXreg_rd( rREVISION));
+	xil_printf ("Revision is: %d, if this reads 0 check your MAXreg_rd \r\n", MAXreg_rd( rREVISION));
 	BYTE tmp = 0;
 
 	MAXreg_wr( rUSBCTL, bmCHIPRES);      //Chip (soft) reset. This stops the oscillator
@@ -204,9 +204,9 @@ void MAX3421E_reset(void) {
 	xil_printf("Waiting for PLL to stabilize: ");
 	while (!(MAXreg_rd( rUSBIRQ) & bmOSCOKIRQ)) { //wait until the PLL stabilizes
 		tmp++;                                      //timeout after 256 attempts
-		xil_printf(".\n");
+		xil_printf(".\r\n");
 		if (tmp == 0) {
-			xil_printf("reset timeout!, check your MAXreg_wr\n");
+			xil_printf("reset timeout!, check your MAXreg_wr\r\n");
 		}
 	}
 }
@@ -224,7 +224,7 @@ BOOL Vbus_power(BOOL action) {
     }
     MAXreg_wr( rIOPINS1,tmp );                              //send GPOUT0
     for (int delay = 0; delay < 0xFFFFF; delay ++){}		//delay a couple MS
-    xil_printf ("VBUS power state change \n");
+    xil_printf ("VBUS power state change \r\n");
     return( TRUE );                                         // power on/off successful
 	return (1);
 }
@@ -243,10 +243,10 @@ void MAX_busprobe(void) {
 		if (usb_task_state != USB_ATTACHED_SUBSTATE_WAIT_RESET_COMPLETE) { //bus reset causes connection detect interrupt
 			if (!(MAXreg_rd( rMODE) & bmLOWSPEED)) {
 				MAXreg_wr( rMODE, MODE_FS_HOST);         //start full-speed host
-				xil_printf("Starting in full speed\n");
+				xil_printf("Starting in full speed\r\n");
 			} else {
 				MAXreg_wr( rMODE, MODE_LS_HOST);    //start low-speed host
-				xil_printf("Starting in low speed\n");
+				xil_printf("Starting in low speed\r\n");
 			}
 			usb_task_state = ( USB_STATE_ATTACHED); //signal usb state machine to start attachment sequence
 		}
@@ -255,10 +255,10 @@ void MAX_busprobe(void) {
 		if (usb_task_state != USB_ATTACHED_SUBSTATE_WAIT_RESET_COMPLETE) { //bus reset causes connection detect interrupt
 			if (!(MAXreg_rd( rMODE) & bmLOWSPEED)) {
 				MAXreg_wr( rMODE, MODE_LS_HOST);   //start low-speed host
-				xil_printf("Starting in low speed\n");
+				xil_printf("Starting in low speed\r\n");
 			} else {
 				MAXreg_wr( rMODE, MODE_FS_HOST);         //start full-speed host
-				xil_printf("Starting in full speed\n");
+				xil_printf("Starting in full speed\r\n");
 			}
 			usb_task_state = ( USB_STATE_ATTACHED); //signal usb state machine to start attachment sequence
 		}
@@ -286,11 +286,11 @@ void MAX3421E_init(void) {
 	//start USB timer
 	Status = XTmrCtr_Initialize(&Usb_timer, XPAR_TIMER_USB_AXI_DEVICE_ID);
 	if (Status != XST_SUCCESS) {
-			xil_printf ("Timer instantiation failed\n");
+			xil_printf ("Timer instantiation failed\r\n");
 	}
 	XTmrCtr_Start(&Usb_timer, 0);
 
-	xil_printf ("The following should be about 1 second ticks. If they are not, check your timer \n");
+	xil_printf ("The following should be about 1 second ticks. If they are not, check your timer \r\n");
 	//Test timer to make sure it is plausible
 	for (int i = 0; i < 3; i++)
 	{
@@ -299,7 +299,7 @@ void MAX3421E_init(void) {
 		{
 
 		}
-		xil_printf (".tick.\n");
+		xil_printf (".tick.\r\n");
 	}
 
 	/* configure power switch   */
@@ -320,7 +320,7 @@ void MAX3421E_init(void) {
 /* MAX3421 state change task and interrupt handler */
 void MAX3421E_Task(void) {
 	if ((XGpio_DiscreteRead(&Gpio_int, 1) & 0x01) == 0) {
-		xil_printf("MAX interrupt\n\r");
+		xil_printf("MAX interrupt\r\n");
 		MaxIntHandler();
 	}
 	//if ( IORD_ALTERA_AVALON_PIO_DATA(USB_GPX_BASE) == 1) {
@@ -333,7 +333,7 @@ void MaxIntHandler(void) {
 	BYTE HIRQ;
 	BYTE HIRQ_sendback = 0x00;
 	HIRQ = MAXreg_rd( rHIRQ);                  //determine interrupt source
-	xil_printf("IRQ: %x\n", HIRQ);
+	xil_printf("IRQ: %x\r\n", HIRQ);
 	if (HIRQ & bmFRAMEIRQ) {                   //->1ms SOF interrupt handler
 		HIRQ_sendback |= bmFRAMEIRQ;
 	}                   //end FRAMEIRQ handling

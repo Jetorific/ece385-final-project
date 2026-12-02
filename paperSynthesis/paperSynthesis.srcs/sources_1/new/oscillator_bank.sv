@@ -37,7 +37,7 @@ module oscillator_bank #(
     localparam int NUM_OSC_LOG2 = $clog2(NUM_OSCILLATORS);
     
     // Number of wavetables to concatenate into wavetable
-    localparam int NUM_WAVETABLES = 2;
+    localparam int NUM_WAVETABLES = 4;
 
     // freelist variables
     logic [NUM_OSC_LOG2-1:0] freelist_head;
@@ -65,8 +65,10 @@ module oscillator_bank #(
     // Read ROMs into memory
     initial begin
         $readmemh("midi_wavetable_counts.mem", midi_rom, 0, 127);
-        $readmemh("smth2_2048x16.mem", wavetable, 0, 2047);     // Concatenating wavetables
-        $readmemh("sine_2048x16.mem", wavetable, 2048, 4095);   //  ...
+        $readmemh("sine_2048x16.mem", wavetable, 0, 2047);          // Concatenating wavetables
+        $readmemh("smth2_2048x16.mem", wavetable, 2048, 4095);      //  ...
+        $readmemh("sawtooth_2048x16.mem", wavetable, 4096, 6143);   //  ...
+        $readmemh("smth3_2048x16.mem", wavetable, 6144, 8191);      //  ...
     end
     
     // MIDI input parsing
@@ -256,13 +258,13 @@ module oscillator_bank #(
     endgenerate
     
     // Pipelining for wavetable reads
-    logic [11:0] rd_addr_q;
+    logic [10+$clog2(NUM_WAVETABLES):0] rd_addr_q;
     logic signed [15:0] rd_data;
     logic [NUM_OSC_LOG2-1:0] idx_q0, idx_q1;
     
     always_ff @(posedge Clk) begin
         // Stage 0: select oscillator, register the address
-        rd_addr_q <= {~sw[12], counter[osc_switcher][31:21]};
+        rd_addr_q <= {sw[15], sw[14], counter[osc_switcher][31:21]};
         idx_q0    <= osc_switcher;
         // Stage 1: read from wavetable
         rd_data   <= wavetable[rd_addr_q];

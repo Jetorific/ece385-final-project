@@ -1,6 +1,6 @@
-08:43:09 **** Build of configuration Debug for project paper_synthesis_system ****
+23:03:43 **** Incremental Build of configuration Debug for project paper_synthesis_system ****
 make all 
 Skipping SD card image generation. Reason: "The system project only has applications for microblaze processors."
 
-08:43:09 Build Finished (took 204ms)
+23:03:43 Build Finished (took 253ms)
 

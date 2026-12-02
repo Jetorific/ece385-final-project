@@ -3,7 +3,7 @@
 #include "xil_printf.h"
 #include "sleep.h"
 
-#define COLOR_BAR_TEST
+//#define COLOR_BAR_TEST
 
 #define IIC_IISR   0x020
 #define IIC_SR     0x104
@@ -102,12 +102,12 @@ int OV7670_init(void) {
 #endif
 
     cfg("COM7: VGA resolution, YUV output, test pattern off", REG_COM7, COM7_YUV, 0xFF);
-    cfg("CLKRC: clock prescaler (PCLK = XCLK / (1+1))", REG_CLKRC, 0x01, 0xFF);
+    cfg("CLKRC: clock prescaler (PCLK = XCLK / (1+3))", REG_CLKRC, 0x00, 0xFF);
     cfg("TSLB: YUV byte order (verify empirically)", REG_TSLB, TSLB_YLAST, 0xFF);
     cfg("COM13: gamma on, UV saturation auto adjust", REG_COM13, COM13_GAMMA | COM13_UVSAT, 0xFF);
     cfg("COM15: full output range 00-FF", REG_COM15, COM15_R00FF, 0xFF);
+    cfg("COM10: supress PCLK when HREF low", REG_COM15, COM10_PCLK_HB, 0xFF);
 
     xil_printf("OV7670 configured.\r\n");
-    sleep(10);
     return 1;
 }

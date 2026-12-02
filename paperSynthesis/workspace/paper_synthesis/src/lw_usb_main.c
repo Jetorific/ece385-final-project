@@ -29,12 +29,12 @@ BYTE GetDriverandReport() {
 	BYTE tmpbyte;
 
 	DEV_RECORD* tpl_ptr;
-	xil_printf("Reached USB_STATE_RUNNING (0x40)\n");
+	xil_printf("Reached USB_STATE_RUNNING (0x40)\r\n");
 	for (i = 1; i < USB_NUMDEVICES; i++) {
 		tpl_ptr = GetDevtable(i);
 		if (tpl_ptr->epinfo != NULL) {
 			xil_printf("Device: %d", i);
-			xil_printf("%s \n", devclasses[tpl_ptr->devclass]);
+			xil_printf("%s \r\n", devclasses[tpl_ptr->devclass]);
 			device = tpl_ptr->devclass;
 		}
 	}
@@ -42,18 +42,18 @@ BYTE GetDriverandReport() {
 	rcode = XferGetIdle(addr, 0, hid_device.interface, 0, &tmpbyte);
 	if (rcode) {   //error handling
 		xil_printf("GetIdle Error. Error code: ");
-		xil_printf("%x \n", rcode);
+		xil_printf("%x \r\n", rcode);
 	} else {
 		xil_printf("Update rate: ");
-		xil_printf("%x \n", tmpbyte);
+		xil_printf("%x \r\n", tmpbyte);
 	}
 	xil_printf("Protocol: ");
 	rcode = XferGetProto(addr, 0, hid_device.interface, &tmpbyte);
 	if (rcode) {   //error handling
 		xil_printf("GetProto Error. Error code ");
-		xil_printf("%x \n", rcode);
+		xil_printf("%x \r\n", rcode);
 	} else {
-		xil_printf("%d \n", tmpbyte);
+		xil_printf("%d \r\n", tmpbyte);
 	}
 	return device;
 }
@@ -73,7 +73,7 @@ void printMIDI (u32 data)
 int main() {
 
     init_platform();
-    xil_printf("Hello World\n");
+    xil_printf("Hello World\r\n");
 //    XGpio_Initialize(&Gpio_hex, XPAR_GPIO_USB_KEYCODE_DEVICE_ID);
 //   	XGpio_SetDataDirection(&Gpio_hex, 1, 0x00000000); //configure hex display GPIO
 //   	XGpio_SetDataDirection(&Gpio_hex, 2, 0x00000000); //configure hex display GPIO
@@ -90,15 +90,15 @@ int main() {
 	BYTE errorflag = 0; //flag once we get an error device so we don't keep dumping out state info
 	BYTE device;
 
-	xil_printf("initializing MAX3421E...\n");
+	xil_printf("initializing MAX3421E...\r\n");
 	MAX3421E_init();
-	xil_printf("initializing USB...\n");
+	xil_printf("initializing USB...\r\n");
 	USB_init();
-	xil_printf("initializing OV7670...\n");
+	xil_printf("initializing OV7670...\r\n");
 	OV7670_init();
 	while (1) {
 		//A tick here means one loop through the USB main handler
-		xil_printf(".");
+//		xil_printf(".");
 
 		MAX3421E_Task();
 		USB_Task();
@@ -113,7 +113,7 @@ int main() {
 					continue; //NAK means no new data
 				} else if (rcode) {
 					xil_printf("Rcode: ");
-					xil_printf("%x \n", rcode);
+					xil_printf("%x \r\n", rcode);
 					continue;
 				}
 				xil_printf("keycodes: ");
@@ -123,7 +123,7 @@ int main() {
 				//Outputs the first 4 keycodes using the USB GPIO channel 1
 //				printHex (kbdbuf.keycode[0] + (kbdbuf.keycode[1]<<8) + (kbdbuf.keycode[2]<<16) + + (kbdbuf.keycode[3]<<24), 1);
 				//Modify to output the last 2 keycodes on channel 2.
-				xil_printf("\n");
+				xil_printf("\r\n");
 			}
 
 			else if (device == 2) {
@@ -133,7 +133,7 @@ int main() {
 					continue;
 				} else if (rcode) {
 					xil_printf("Rcode: ");
-					xil_printf("%x \n", rcode);
+					xil_printf("%x \r\n", rcode);
 					continue;
 				}
 				xil_printf("X displacement: ");
@@ -141,7 +141,7 @@ int main() {
 				xil_printf("Y displacement: ");
 				xil_printf("%d ", (signed char) buf.Ydispl);
 				xil_printf("Buttons: ");
-				xil_printf("%x\n", buf.button);
+				xil_printf("%x\r\n", buf.button);
 			}
 
 			else if (device == 4) {
@@ -158,7 +158,7 @@ int main() {
 				xil_printf("Note Number: ");
 				xil_printf("%x ", MIDIbuf[2]);
 				xil_printf("Velocity: ");
-				xil_printf("%x\n", MIDIbuf[3]);
+				xil_printf("%x\r\n", MIDIbuf[3]);
 
 				// velocity, note, status, idk
 				memcpy(&midi_data, MIDIbuf, 4);
@@ -167,14 +167,14 @@ int main() {
 		} else if (GetUsbTaskState() == USB_STATE_ERROR) {
 			if (!errorflag) {
 				errorflag = 1;
-				xil_printf("USB Error State\n");
+				xil_printf("USB Error State\r\n");
 				//print out string descriptor here
 			}
 		} else //not in USB running state
 		{
 			printMIDI(0xBADBEEF5);
 			xil_printf("USB task state: ");
-			xil_printf("%x\n", GetUsbTaskState());
+			xil_printf("%x\r\n", GetUsbTaskState());
 			if (runningdebugflag) {	//previously running, reset USB hardware just to clear out any funky state, HS/FS etc
 				runningdebugflag = 0;
 				MAX3421E_init();
