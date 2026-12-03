@@ -2,6 +2,7 @@
 #include "xiic_l.h"
 #include "xil_printf.h"
 #include "sleep.h"
+#include "xil_io.h"
 
 //#define COLOR_BAR_TEST
 
@@ -13,6 +14,24 @@
 #define SR_RXEMPTY 0x40
 #define SR_TXEMPTY 0x80
 #define ISR_TXERR  0x02
+
+//void probe_pixels(int x0, int n) {
+//    for (int i = 0; i < n; i++) {
+//        cam_ctrl->probe_x = x0 + i;     	// probe_x
+//        usleep(100000);                    	// let a few frames pass
+//        u32 v = cam_ctrl->probe_data;       // probe_data
+//        xil_printf("x=%d: %02x %02x\r\n", x0 + i, (v >> 8) & 0xFF, v & 0xFF);
+//    }
+//}
+
+void probe_pixels(int x0, int n) {
+    for (int i = 0; i < n; i++) {
+        Xil_Out32(CAM_BASE + 0x08, x0 + i);     // probe_x
+        usleep(100000);                          // let a few frames pass
+        u32 v = Xil_In32(CAM_BASE + 0x10);       // probe_data
+        xil_printf("x=%d: %02x %02x\r\n", x0 + i, (v >> 8) & 0xFF, v & 0xFF);
+    }
+}
 
 // Transmit n bytes to the camera, polled, with timeout. Returns 1 on success.
 int sccb_tx(const u8 *d, int n) {
@@ -101,8 +120,15 @@ int OV7670_init(void) {
     int st = XIic_DynInit(IIC_BASE);
     xil_printf("IIC init: %d (0 = success)\r\n", st);
 
-    cam_ctrl->phase_init = 0;
-	cam_ctrl->swap_bytes = 1;
+//    cam_ctrl->phase_init = 0;
+//    cam_ctrl->swap_bytes = 0;
+//    xil_printf("swap=%x phase=%x\r\n", cam_ctrl->swap_bytes, cam_ctrl->phase_init);
+    u32 phase_init = 0x0000000;
+    u32 swap_bytes = 0x0000001;
+
+    Xil_Out32(CAM_BASE + 0x00, phase_init);
+    Xil_Out32(CAM_BASE + 0x04, swap_bytes);
+    xil_printf("swap=%x phase=%x\r\n", Xil_In32(CAM_BASE + 0x04), Xil_In32(CAM_BASE + 0x00));
 
     cfg("COM7: soft reset, restores all registers to defaults", REG_COM7, COM7_RESET, 0x00);
     usleep(100000);
@@ -120,7 +146,6 @@ int OV7670_init(void) {
     xil_printf("COM7 readback: 0x%02x\r\n", rb);						//  ...
     cfg("COM15: RGB565, full range", REG_COM15, COM15_RGB565 | COM15_R00FF, 0xFF);
     cfg("CLKRC", REG_CLKRC, 0x01, 0xFF);
-
     static const u8 cm_rgb[6] = {0xB3, 0xB3, 0x00, 0x3D, 0xA7, 0xE4};
     for (int i = 0; i < 6; i++) {
     	cfg("CMATRIX", REG_CMATRIX_BASE + i, cm_rgb[i], 0x00);
@@ -133,9 +158,10 @@ int OV7670_init(void) {
     cfg("RGB444: off", REG_RGB444, 0x00, 0xFF);
     cfg("COM17: DSP color bar", REG_COM17, COM17_CBAR, 0xFF);
     cfg("COM8: disable AGC, AEC, and AWB", REG_COM8, COM8_FASTAEC | COM8_AECSTEP | COM8_BFILT, 0xFF);
-    cfg("BLUE: somethin", REG_BLUE, 0x40, 0xFF);
-    cfg("RED: somethin", REG_RED, 0x40, 0xFF);
+//    cfg("BLUE: somethin", REG_BLUE, 0x40, 0xFF); sleep(3);
+//    cfg("RED: somethin", REG_RED, 0x40, 0xFF); sleep(3);
     xil_printf("Color bars on, normal config skipped\r\n");
+    probe_pixels(300, 4);
     return 1;
 #endif
 
@@ -153,19 +179,64 @@ int OV7670_init(void) {
 //    cfg("COM10: supress PCLK when HREF low", REG_COM10, COM10_PCLK_HB, 0xFF);
 
     ov_write(REG_COM7, COM7_RGB);   usleep(20000);   // absolute write, then settle
-    ov_write(REG_CLKRC, 0x03);
-    sleep(5);
+    ov_write(REG_CLKRC, 0x07);
+    ov_write(0x6B, 0x4A);
+    sleep(1);
     xil_printf("More stuff\r\n");
     ov_write(REG_COM10, 0x00);
     ov_write(REG_RGB444, 0x00);
     ov_write(REG_COM1, 0x00);
     ov_write(REG_COM15, COM15_RGB565 | COM15_R00FF);
-//    ov_write(REG_COM9, 0x38);
+    ov_write(REG_COM9, 0x38);
+    /* 	{ 0x4f, 0x80 },
+  	  	{ 0x50, 0x80 },
+  	  	{ 0x51, 0 },
+  	  	{ 0x52, 0x22 },
+  	  	{ 0x53, 0x5e },
+  	  	{ 0x54, 0x80 },
+  	  	{ 0x58, 0x9e } */
+//    ov_write(0x4F, 0x80); ov_write(0x50, 0x80); ov_write(0x51, 0x00);
+//    ov_write(0x22, 0x5e); ov_write(0x53, 0x80); ov_write(0x54, 0x9e);
 //    ov_write(0x4F, 0xB3); ov_write(0x50, 0xB3); ov_write(0x51, 0x00);
 //    ov_write(0x52, 0x3D); ov_write(0x53, 0xA7); ov_write(0x54, 0xE4);
-//    ov_write(REG_CMATRIX_SIGN, 0x9E);
-//    ov_write(REG_COM13, COM13_GAMMA | COM13_UVSAT);
-    sleep(5);
+    ov_write(REG_CMATRIX_SIGN, 0x9E);
+    ov_write(REG_COM13, COM13_GAMMA | COM13_UVSAT);
+
+    ov_write(0xB0, 0x84);   // "magic" - one report says colors are wrong without it [121]
+    ov_write(0x43, 0x0A); ov_write(0x44, 0xF0); ov_write(0x45, 0x34);
+    ov_write(0x46, 0x58); ov_write(0x47, 0x28); ov_write(0x48, 0x3A);
+    ov_write(0x59, 0x88); ov_write(0x5A, 0x88); ov_write(0x5B, 0x44);
+    ov_write(0x5C, 0x67); ov_write(0x5D, 0x49); ov_write(0x5E, 0x0E);
+
+//    xil_printf("5 second to get white paper..."); sleep(1);
+//	xil_printf(" 4..."); sleep(1);
+//	xil_printf(" 3..."); sleep(1);
+//	xil_printf(" 2..."); sleep(1);
+//	xil_printf(" 1..."); sleep(1);
+//
+//	// Freeze white balance
+//    u8 r, b, com8;
+//    ov_read_to(REG_RED,  &r);
+//    ov_read_to(REG_BLUE, &b);
+//    ov_read_to(REG_COM8, &com8);
+//    xil_printf("\r\nAWB settled: R=%02x B=%02x COM8=%02x\r\n", r, b, com8);
+//
+//    sleep(2);
+//    ov_write(REG_COM8, com8 & ~COM8_AWB);   // AWB off, AGC/AEC unchanged
+//    ov_write(REG_RED,  r);
+//    ov_write(REG_BLUE, b);
+//    xil_printf("Written to COM8, RED, and BLUE.\r\n");
+
+    for (int i = 0; i < 5; i++) {
+		sleep(5);
+//		phase_init ^= 0x00000001;
+//		Xil_Out32(CAM_BASE + 0x00, phase_init);
+		probe_pixels(300, 4);
+    }
+    while (1) {
+    	usleep(10);
+    }
+
     xil_printf("OV7670 configured.\r\n");
     return 1;
 }

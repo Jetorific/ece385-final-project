@@ -242,22 +242,6 @@ module paper_synth_top(
         .req_toggle(req_toggle)
     );
     
-    // Camera controller outputs pixel data from OV7670 camera
-    //  Note: Does not initialize/configure camera
-    //  Note: Will be moved to separate IP later
-//    camera_controller cam_ctrl (
-//        .clk(sys_clk_100),
-//        .S_VS(S_CAM_VS),
-//        .S_HS(S_CAM_HS),
-//        .S_PCLK(S_CAM_PCLK),
-//        .S_DATA(S_CAM_DATA),
-        
-//        .disp_drawX(drawX),
-//        .disp_drawY(drawY),
-//        .disp_pixel_clk(clk_25MHz),
-//        .disp_rgb(cam_rgb)
-//    );
-    
     //VGA Sync signal generator
     vga_controller vga (
         .pixel_clk(clk_25MHz),

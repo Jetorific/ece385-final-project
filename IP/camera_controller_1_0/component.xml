@@ -301,7 +301,7 @@
         <spirit:parameters>
           <spirit:parameter>
             <spirit:name>viewChecksum</spirit:name>
-            <spirit:value>4c29939f</spirit:value>
+            <spirit:value>63ad15be</spirit:value>
           </spirit:parameter>
         </spirit:parameters>
       </spirit:view>
@@ -320,7 +320,7 @@
         <spirit:parameters>
           <spirit:parameter>
             <spirit:name>viewChecksum</spirit:name>
-            <spirit:value>4c29939f</spirit:value>
+            <spirit:value>63ad15be</spirit:value>
           </spirit:parameter>
         </spirit:parameters>
       </spirit:view>
@@ -862,7 +862,7 @@
       <spirit:file>
         <spirit:name>hdl/camera_controller_v1_0.sv</spirit:name>
         <spirit:fileType>systemVerilogSource</spirit:fileType>
-        <spirit:userFileType>CHECKSUM_91f4c379</spirit:userFileType>
+        <spirit:userFileType>CHECKSUM_599687ff</spirit:userFileType>
       </spirit:file>
     </spirit:fileSet>
     <spirit:fileSet>
@@ -1024,14 +1024,14 @@
       <xilinx:xpmLibraries>
         <xilinx:xpmLibrary>XPM_MEMORY</xilinx:xpmLibrary>
       </xilinx:xpmLibraries>
-      <xilinx:coreRevision>7</xilinx:coreRevision>
-      <xilinx:coreCreationDateTime>2026-12-03T10:54:33Z</xilinx:coreCreationDateTime>
+      <xilinx:coreRevision>8</xilinx:coreRevision>
+      <xilinx:coreCreationDateTime>2026-12-03T12:02:03Z</xilinx:coreCreationDateTime>
     </xilinx:coreExtensions>
     <xilinx:packagingInfo>
       <xilinx:xilinxVersion>2022.2</xilinx:xilinxVersion>
       <xilinx:checksum xilinx:scope="busInterfaces" xilinx:value="98318877"/>
       <xilinx:checksum xilinx:scope="memoryMaps" xilinx:value="ed1368d5"/>
-      <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="198de63b"/>
+      <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="561d6282"/>
       <xilinx:checksum xilinx:scope="ports" xilinx:value="e47e7e6e"/>
       <xilinx:checksum xilinx:scope="hdlParameters" xilinx:value="a3202c2c"/>
       <xilinx:checksum xilinx:scope="parameters" xilinx:value="5c131335"/>

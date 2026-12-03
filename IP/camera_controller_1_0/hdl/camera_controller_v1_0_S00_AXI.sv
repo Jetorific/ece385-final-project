@@ -10,32 +10,35 @@ module camera_controller_v1_0_S00_AXI #(
     parameter int C_S_AXI_ADDR_WIDTH = 6
 )(
     // Users to add ports here
-    output logic                                 phase_init,
-    output logic                                 swap_bytes,
+    output logic                                phase_init,
+    output logic                                swap_bytes,
+    
+    output logic [9:0]                          probe_x,
+    input  logic [31:0]                         probe_data,
     // User ports ends
     // Do not modify the ports beyond this line
 
-    input  logic                                 S_AXI_ACLK,
-    input  logic                                 S_AXI_ARESETN,   // active low
-    input  logic [C_S_AXI_ADDR_WIDTH-1:0]        S_AXI_AWADDR,
-    input  logic [2:0]                           S_AXI_AWPROT,
-    input  logic                                 S_AXI_AWVALID,
-    output logic                                 S_AXI_AWREADY,
-    input  logic [C_S_AXI_DATA_WIDTH-1:0]        S_AXI_WDATA,
-    input  logic [(C_S_AXI_DATA_WIDTH/8)-1:0]    S_AXI_WSTRB,
-    input  logic                                 S_AXI_WVALID,
-    output logic                                 S_AXI_WREADY,
-    output logic [1:0]                           S_AXI_BRESP,
-    output logic                                 S_AXI_BVALID,
-    input  logic                                 S_AXI_BREADY,
-    input  logic [C_S_AXI_ADDR_WIDTH-1:0]        S_AXI_ARADDR,
-    input  logic [2:0]                           S_AXI_ARPROT,
-    input  logic                                 S_AXI_ARVALID,
-    output logic                                 S_AXI_ARREADY,
-    output logic [C_S_AXI_DATA_WIDTH-1:0]        S_AXI_RDATA,
-    output logic [1:0]                           S_AXI_RRESP,
-    output logic                                 S_AXI_RVALID,
-    input  logic                                 S_AXI_RREADY
+    input  logic                                S_AXI_ACLK,
+    input  logic                                S_AXI_ARESETN,   // active low
+    input  logic [C_S_AXI_ADDR_WIDTH-1:0]       S_AXI_AWADDR,
+    input  logic [2:0]                          S_AXI_AWPROT,
+    input  logic                                S_AXI_AWVALID,
+    output logic                                S_AXI_AWREADY,
+    input  logic [C_S_AXI_DATA_WIDTH-1:0]       S_AXI_WDATA,
+    input  logic [(C_S_AXI_DATA_WIDTH/8)-1:0]   S_AXI_WSTRB,
+    input  logic                                S_AXI_WVALID,
+    output logic                                S_AXI_WREADY,
+    output logic [1:0]                          S_AXI_BRESP,
+    output logic                                S_AXI_BVALID,
+    input  logic                                S_AXI_BREADY,
+    input  logic [C_S_AXI_ADDR_WIDTH-1:0]       S_AXI_ARADDR,
+    input  logic [2:0]                          S_AXI_ARPROT,
+    input  logic                                S_AXI_ARVALID,
+    output logic                                S_AXI_ARREADY,
+    output logic [C_S_AXI_DATA_WIDTH-1:0]       S_AXI_RDATA,
+    output logic [1:0]                          S_AXI_RRESP,
+    output logic                                S_AXI_RVALID,
+    input  logic                                S_AXI_RREADY
 );
 
     // AXI4-Lite handshake registers
@@ -174,6 +177,7 @@ module camera_controller_v1_0_S00_AXI #(
 
     always_comb begin
         reg_data_out = slv_reg[rd_idx];
+        if (rd_idx == 4'h4) reg_data_out = probe_data;
     end
 
     always_ff @(posedge S_AXI_ACLK) begin
@@ -185,8 +189,10 @@ module camera_controller_v1_0_S00_AXI #(
 
     // Add user logic here
     always_comb begin
-        phase_init = slv_reg[0];
-        swap_bytes = slv_reg[1];
+        phase_init = slv_reg[0][0];
+        swap_bytes = slv_reg[1][0];
+        
+        probe_x = slv_reg[2][9:0];
     end
 
     // User logic ends

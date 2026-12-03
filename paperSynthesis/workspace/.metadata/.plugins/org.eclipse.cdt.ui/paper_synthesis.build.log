@@ -1,9 +1,24 @@
-05:36:16 **** Incremental Build of configuration Debug for project paper_synthesis ****
+08:27:28 **** Incremental Build of configuration Debug for project paper_synthesis ****
 make all 
 'Building file: ../src/OV7670.c'
 'Invoking: MicroBlaze gcc compiler'
 mb-gcc -Wall -O0 -g3 -c -fmessage-length=0 -MT"src/OV7670.o" -IX:/Xilinx/VivadoProjects/final-project/paperSynthesis/workspace/paper_synth_top/export/paper_synth_top/sw/paper_synth_top/standalone_microblaze_0/bspinclude/include -mno-xl-reorder -mlittle-endian -mxl-barrel-shift -mxl-pattern-compare -mcpu=v11.0 -mno-xl-soft-mul -Wl,--no-relax -ffunction-sections -fdata-sections -MMD -MP -MF"src/OV7670.d" -MT"src/OV7670.o" -o "src/OV7670.o" "../src/OV7670.c"
 'Finished building: ../src/OV7670.c'
+' '
+'Building file: ../src/lw_usb_main.c'
+'Invoking: MicroBlaze gcc compiler'
+mb-gcc -Wall -O0 -g3 -c -fmessage-length=0 -MT"src/lw_usb_main.o" -IX:/Xilinx/VivadoProjects/final-project/paperSynthesis/workspace/paper_synth_top/export/paper_synth_top/sw/paper_synth_top/standalone_microblaze_0/bspinclude/include -mno-xl-reorder -mlittle-endian -mxl-barrel-shift -mxl-pattern-compare -mcpu=v11.0 -mno-xl-soft-mul -Wl,--no-relax -ffunction-sections -fdata-sections -MMD -MP -MF"src/lw_usb_main.d" -MT"src/lw_usb_main.o" -o "src/lw_usb_main.o" "../src/lw_usb_main.c"
+../src/lw_usb_main.c: In function 'main':
+../src/lw_usb_main.c:149:50: warning: passing argument 1 of 'MIDIPoll' from incompatible pointer type [-Wincompatible-pointer-types]
+  149 |                                 rcode = MIDIPoll(&MIDIbuf, sizeof(MIDIbuf), &len);
+      |                                                  ^~~~~~~~
+      |                                                  |
+      |                                                  BYTE (*)[64] {aka unsigned char (*)[64]}
+In file included from ../src/lw_usb_main.c:10:
+../src/lw_usb/MIDI.h:5:21: note: expected 'BYTE *' {aka 'unsigned char *'} but argument is of type 'BYTE (*)[64]' {aka 'unsigned char (*)[64]'}
+    5 | BYTE MIDIPoll(BYTE* buf, WORD capacity, WORD *len);
+      |               ~~~~~~^~~
+'Finished building: ../src/lw_usb_main.c'
 ' '
 'Building target: paper_synthesis.elf'
 'Invoking: MicroBlaze gcc linker'
@@ -13,9 +28,9 @@ mb-gcc -Wl,-T -Wl,../src/lscript.ld -LX:/Xilinx/VivadoProjects/final-project/pap
 'Invoking: MicroBlaze Print Size'
 mb-size paper_synthesis.elf  |tee "paper_synthesis.elf.size"
    text	   data	    bss	    dec	    hex	filename
-  29768	    512	   3952	  34232	   85b8	paper_synthesis.elf
+  30528	    504	   3952	  34984	   88a8	paper_synthesis.elf
 'Finished building: paper_synthesis.elf.size'
 ' '
 
-05:36:19 Build Finished (took 2s.982ms)
+08:27:32 Build Finished (took 4s.249ms)
 

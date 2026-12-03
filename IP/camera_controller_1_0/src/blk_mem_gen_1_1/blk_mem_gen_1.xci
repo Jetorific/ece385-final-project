@@ -2,6 +2,7 @@
   "schema": "xilinx.com:schema:json_instance:1.0",
   "ip_inst": {
     "xci_name": "blk_mem_gen_1",
+    "cell_name": "threshold_counts",
     "component_reference": "xilinx.com:ip:blk_mem_gen:8.4",
     "ip_revision": "5",
     "gen_directory": "../../../../../../../xilinx/vivadoprojects/final-project/papersynthesis/papersynthesis.tmp/camera_controller_v1_0_project/camera_controller_v1_0_project.gen/sources_1/ip/blk_mem_gen_1",

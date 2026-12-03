@@ -48,6 +48,8 @@ module camera_controller_v1_0 #(
     input  logic                                   s00_axi_rready
 );
     logic phase_init, swap_bytes;
+    logic [9:0]  probe_x;
+    logic [31:0] probe_data;
 
     camera_controller_v1_0_S00_AXI #(
         .C_S_AXI_DATA_WIDTH(C_S00_AXI_DATA_WIDTH),
@@ -55,6 +57,8 @@ module camera_controller_v1_0 #(
     ) camera_controller_v1_0_S00_AXI_inst (
         .phase_init(phase_init),
         .swap_bytes(swap_bytes),
+        .probe_x(probe_x),
+        .probe_data(probe_data),
         
         .S_AXI_ACLK    (s00_axi_aclk),
         .S_AXI_ARESETN (s00_axi_aresetn),
@@ -217,6 +221,8 @@ module camera_controller_v1_0 #(
             end else if (in_line && pclk_rise) begin
                 phase <= ~phase;    // Invert phase for next byte
                 if (hs_now && x < 10'd640 && y < 10'd480) begin     // If (x,y) within active camera region
+                    if (phase && y == 10'd240 && x == probe_x)
+                        probe_data <= {16'd0, first_byte, data_now};
                     if (!y[0]) begin
                         if (!phase)
 //                            pixel_rg <= {data_now[7:5], data_now[2:0]}; // Get most significant 3 bits of red and green
