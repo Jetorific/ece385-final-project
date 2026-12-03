@@ -86,8 +86,8 @@ module paper_synth_top(
     logic sample_en;
 
     logic hsync, vsync, vde;
-    logic [7:0] rgb [2];
-    logic [7:0] cam_rgb [2];
+    logic [7:0] rgb [3];
+    logic [7:0] cam_rgb [3];
     logic reset_ah;
     
     logic cam_scl, cam_scl_i, cam_scl_t;

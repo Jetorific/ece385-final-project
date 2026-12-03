@@ -32,7 +32,7 @@ module camera_controller(
     input  logic [9:0]  disp_drawY,
     input  logic        disp_pixel_clk,
 
-    output logic [11:0] disp_rgb
+    output logic [7:0] disp_rgb [3]
 );
     logic [17:0] addra; // Indexing 153600 vertically-merged pixels
     logic [7:0] wr_data;
@@ -147,7 +147,7 @@ module camera_controller(
         else
             addrb = 19'b0;
         
-        disp_rgb = in_range_d ? {rd_data, rd_data, rd_data} : 12'h000;
+        disp_rgb = in_range_d ? {rd_data, rd_data, rd_data} : {8'h00, 8'h00, 8'h00};
     end
     
     // in_range_d accounts for 1 clock cycle of BRAM latency
