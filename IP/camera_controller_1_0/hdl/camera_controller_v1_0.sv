@@ -177,7 +177,7 @@ module camera_controller_v1_0 #(
                             linebuf[x] <= data_now;
                         end else begin
                             addra   <= ({9'd0, y[9:1]} << 9) + ({9'd0, y[9:1]} << 7) + {9'd0, x}; // 640*floor(y/2) + x
-                            wr_data <= pair_sum[8:1];   // Get 8 bits of luminance
+                            wr_data <= pair_sum[9:1];   // Get 8 bits of luminance
                             wea     <= 1'b1;            // Write to memory
                         end
                     end
