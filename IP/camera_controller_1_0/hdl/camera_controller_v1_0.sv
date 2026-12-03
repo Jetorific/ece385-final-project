@@ -194,15 +194,15 @@ module camera_controller_v1_0 #(
         fb_wea <= 1'b0;
     
         if (vs_f) begin
-            x <= '0; y <= '0; phase <= 1'b0;
+            x <= '0; y <= '0; phase <= 1'b1; // TEMPORARY: reset phase to 1
         end else begin
             if (line_end) begin
                 if (y < 10'd1000) y <= y + 1'b1;
                 x     <= '0;
-                phase <= 1'b0;
+                phase <= 1'b1; // TEMPORARY: reset phase to 1
             end else if (line_start) begin
                 x     <= '0;
-                phase <= 1'b0;
+                phase <= 1'b1; // TEMPORARY: reset phase to 1
             end else if (in_line && pclk_rise) begin
                 phase <= ~phase;    // Invert phase for next byte
                 if (hs_now && x < 10'd640 && y < 10'd480) begin     // If (x,y) within active camera region
@@ -216,16 +216,22 @@ module camera_controller_v1_0 #(
                             pixel_rg <= {data_now[7:5], data_now[2:0]}; // Get most significant 3 bits of red and green
                         end else begin
                             fb_addra   <= ({9'd0, y[9:1]} << 9) + ({9'd0, y[9:1]} << 7) + {9'd0, x}; // 640*floor(y/2) + x
-                            fb_wr_data <= {pair_sum[11:9], pair_sum[7:5], pair_sum[3:1]};    // Get averaged 3 bits each of rgb
+//                            fb_wr_data <= {pair_sum[11:9], pair_sum[7:5], pair_sum[3:1]};    // Get averaged 3 bits each of rgb
+                            fb_wr_data <= pixel_rgb;
                             fb_wea     <= 1'b1;             // Write to memory
                         end
                     end
                 end
-                if (!phase)
+                if (phase)
                     x <= x + 1'b1;
             end
         end
     end
+    
+    // Turn 3 bit color into 8 bit color
+    function automatic logic [7:0] expand3(input logic [2:0] c);
+        return {c, c, c[2:1]};
+    endfunction
     
     // Read camera data from BRAM
     logic in_range, in_range_d;
@@ -238,7 +244,7 @@ module camera_controller_v1_0 #(
         else
             fb_addrb = 18'b0;
         
-        disp_rgb = in_range_d ? '{{5'b0, fb_rd_data[8:6]}, {5'b0, fb_rd_data[5:3]}, {5'b0, fb_rd_data[2:0]}} : 24'h000000;
+        disp_rgb = in_range_d ? {expand3(fb_rd_data[8:6]), expand3(fb_rd_data[5:3]), expand3(fb_rd_data[2:0])} : 24'h000000;
     end
     
     // in_range_d accounts for 1 clock cycle of BRAM latency

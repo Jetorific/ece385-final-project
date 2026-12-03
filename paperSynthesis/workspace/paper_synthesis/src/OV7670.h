@@ -8,13 +8,19 @@
 #define IIC_BASE XPAR_AXI_IIC_0_BASEADDR   // check the name in xparameters.h
 #define OV_ADDR  0x21                      // 7-bit
 
-// Read from register on OV7670
-u8 ov_read(u8 reg);
+// Transmit n bytes to the camera. Returns 1 on success, 0 on failure.
+int sccb_tx(const u8 *d, int n);
 
-// Write to register on OV7670 and returns 1 on success, 0 on failure
+// Flush receiving FIFO
+void rx_flush(void);
+
+// Read from register on OV7670. Returns 1 on success, 0 on failure.
+int ov_read_to(u8 reg, u8 *out);
+
+// Write to register on OV7670. Returns 1 on success, 0 on failure.
 int ov_write(u8 reg, u8 val);
 
-// Initialize OV7670 camera device
+// Initialize OV7670 camera device.
 int OV7670_init(void);
 
 // The following list of definitions is credited to Jonathan Corbet, referenced from the offial datasheet.
@@ -66,6 +72,7 @@ int OV7670_init(void);
 #define	  COM7_YUV	  0x00	  /* YUV */
 #define	  COM7_BAYER	  0x01	  /* Bayer format */
 #define	  COM7_PBAYER	  0x05	  /* "Processed bayer" */
+#define   COM7_CBAR   0x02	/* Color bar RGB enable */
 #define REG_COM8	0x13	/* Control 8 */
 #define   COM8_FASTAEC	  0x80	  /* Enable fast AGC/AEC */
 #define   COM8_AECSTEP	  0x40	  /* Unlimited AEC step size */

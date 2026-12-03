@@ -98,7 +98,12 @@ module paper_synth_top(
     // Temporary VGA output
     always_comb begin
         if (sw_i[12]) begin
-            rgb = cam_rgb;
+            case (sw_i[1:0])
+                2'h1:       rgb = '{cam_rgb[0], cam_rgb[0], cam_rgb[0]};
+                2'h2:       rgb = '{cam_rgb[1], cam_rgb[1], cam_rgb[1]};
+                2'h3:       rgb = '{cam_rgb[2], cam_rgb[2], cam_rgb[2]};
+                default:    rgb = cam_rgb;
+            endcase
         end else begin
             if (drawX[4] ^ drawY[4])
                 rgb = 24'hFF5F05;
@@ -207,7 +212,7 @@ module paper_synth_top(
     // Oscillator bank receives MIDI data and performs wavetable synthesis
     //  Note: Will be moved to separate IP later
     oscillator_bank #(
-        .NUM_OSCILLATORS(8)
+        .NUM_OSCILLATORS(16)
     ) osc_bank (
         .Clk(sys_clk_100),
         .reset(sys_reset_ah),
