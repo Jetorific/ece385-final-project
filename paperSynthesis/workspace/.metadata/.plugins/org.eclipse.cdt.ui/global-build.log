@@ -1,6 +1,6 @@
 Nothing to build in platform 'paper_synth_top'
 
-09:18:39 **** Incremental Build of configuration Debug for project paper_synthesis ****
+12:51:07 **** Incremental Build of configuration Debug for project paper_synthesis ****
 make all 
 'Building file: ../src/OV7670.c'
 'Invoking: MicroBlaze gcc compiler'
@@ -15,9 +15,9 @@ mb-gcc -Wl,-T -Wl,../src/lscript.ld -LX:/Xilinx/VivadoProjects/final-project/pap
 'Invoking: MicroBlaze Print Size'
 mb-size paper_synthesis.elf  |tee "paper_synthesis.elf.size"
    text	   data	    bss	    dec	    hex	filename
-  30608	    504	   3952	  35064	   88f8	paper_synthesis.elf
+  30100	    504	   3956	  34560	   8700	paper_synthesis.elf
 'Finished building: paper_synthesis.elf.size'
 ' '
-09:18:44 **** Incremental Build of configuration Debug for project paper_synthesis_system ****
+12:51:13 **** Incremental Build of configuration Debug for project paper_synthesis_system ****
 make all 
 Skipping SD card image generation. Reason: "The system project only has applications for microblaze processors."

@@ -24,15 +24,6 @@
 //    }
 //}
 
-void probe_pixels(int x0, int n) {
-    for (int i = 0; i < n; i++) {
-        Xil_Out32(CAM_BASE + 0x08, x0 + i);     // probe_x
-        usleep(100000);                          // let a few frames pass
-        u32 v = Xil_In32(CAM_BASE + 0x10);       // probe_data
-        xil_printf("x=%d: %02x %02x\r\n", x0 + i, (v >> 8) & 0xFF, v & 0xFF);
-    }
-}
-
 // Transmit n bytes to the camera, polled, with timeout. Returns 1 on success.
 int sccb_tx(const u8 *d, int n) {
     // wait for bus idle
@@ -120,15 +111,10 @@ int OV7670_init(void) {
     int st = XIic_DynInit(IIC_BASE);
     xil_printf("IIC init: %d (0 = success)\r\n", st);
 
-//    cam_ctrl->phase_init = 0;
-//    cam_ctrl->swap_bytes = 0;
-//    xil_printf("swap=%x phase=%x\r\n", cam_ctrl->swap_bytes, cam_ctrl->phase_init);
-    u32 phase_init = 0x0000000;
-    u32 swap_bytes = 0x0000001;
-
-    Xil_Out32(CAM_BASE + 0x00, phase_init);
-    Xil_Out32(CAM_BASE + 0x04, swap_bytes);
-    xil_printf("swap=%x phase=%x\r\n", Xil_In32(CAM_BASE + 0x04), Xil_In32(CAM_BASE + 0x00));
+    // xxxxxxxx xxxxxxxx xxxxOCCC xxxTTTTT
+    // overlay, red channel, 15 threshold
+    u32 status = 0x00000005;
+    Xil_Out32(CAM_BASE + 0x00, status);
 
     cfg("COM7: soft reset, restores all registers to defaults", REG_COM7, COM7_RESET, 0x00);
     usleep(100000);
@@ -194,16 +180,6 @@ int OV7670_init(void) {
 
     ov_write(REG_GFIX, 0x00); ov_write(0x6A, 0x40);	// Gain stuff
     ov_write(REG_COM13, 0xEF);
-
-    for (int i = 0; i < 5; i++) {
-		sleep(5);
-//		swap_bytes ^= 0x00000001;
-//		Xil_Out32(CAM_BASE + 0x04, swap_bytes);
-		probe_pixels(300, 4);
-    }
-    while (1) {
-    	usleep(10);
-    }
 
     xil_printf("OV7670 configured.\r\n");
     return 1;

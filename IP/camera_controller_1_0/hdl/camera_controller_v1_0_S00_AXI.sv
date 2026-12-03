@@ -10,11 +10,12 @@ module camera_controller_v1_0_S00_AXI #(
     parameter int C_S_AXI_ADDR_WIDTH = 6
 )(
     // Users to add ports here
-    output logic                                phase_init,
-    output logic                                swap_bytes,
+    output logic [4:0]                          threshold,
+    output logic [1:0]                          channel,
+    output logic                                overlay_mask,
     
-    output logic [9:0]                          probe_x,
-    input  logic [31:0]                         probe_data,
+    output logic [9:0]                          bram_addr,
+    input logic [25:0]                          bram_data,
     // User ports ends
     // Do not modify the ports beyond this line
 
@@ -177,7 +178,6 @@ module camera_controller_v1_0_S00_AXI #(
 
     always_comb begin
         reg_data_out = slv_reg[rd_idx];
-        if (rd_idx == 4'h4) reg_data_out = probe_data;
     end
 
     always_ff @(posedge S_AXI_ACLK) begin
@@ -189,10 +189,10 @@ module camera_controller_v1_0_S00_AXI #(
 
     // Add user logic here
     always_comb begin
-        phase_init = slv_reg[0][0];
-        swap_bytes = slv_reg[1][0];
-        
-        probe_x = slv_reg[2][9:0];
+        // xxxxxxxx xxxxxxxx xxx0xxCC xxxTTTTT
+        threshold = slv_reg[0][4:0];
+        overlay_mask = slv_reg[0][12];
+        channel = slv_reg[0][9:8];
     end
 
     // User logic ends
