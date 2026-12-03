@@ -153,6 +153,7 @@ module camera_controller_v1_0 #(
     
     // ---- Average two rows together ----
     (* ram_style = "distributed" *) logic [7:0] linebuf [0:639];    // Store pixel data for one line to be averaged later (LUTRAM)
+    // LUTRAM good for smaller buffers
     logic [8:0] pair_sum;                                           // old pixel + new pixel
     assign pair_sum = {1'b0, linebuf[x[9:0]]} + {1'b0, data_now};   //  ...
     
