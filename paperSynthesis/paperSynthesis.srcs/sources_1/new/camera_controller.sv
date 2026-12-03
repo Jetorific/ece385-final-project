@@ -31,6 +31,7 @@ module camera_controller(
     input  logic [9:0]  disp_drawX,
     input  logic [9:0]  disp_drawY,
     input  logic        disp_pixel_clk,
+    input  logic [15:0] sw,
 
     output logic [7:0] disp_rgb [3]
 );
