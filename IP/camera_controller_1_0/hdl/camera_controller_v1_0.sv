@@ -20,7 +20,7 @@ module camera_controller_v1_0 #(
     input  logic [9:0]  disp_drawY,
     input  logic        disp_pixel_clk,
     
-    output logic [7:0] disp_rgb [3],
+    output logic [23:0] disp_rgb,
 
     // User ports ends
     // Do not modify the ports beyond this line
@@ -198,7 +198,7 @@ module camera_controller_v1_0 #(
         else
             addrb = 18'b0;
         
-        disp_rgb = in_range_d ? '{rd_data, rd_data, rd_data} : '{8'h00, 8'h00, 8'h00};
+        disp_rgb = in_range_d ? {rd_data, rd_data, rd_data} : 24'h000000;
     end
     
     // in_range_d accounts for 1 clock cycle of BRAM latency

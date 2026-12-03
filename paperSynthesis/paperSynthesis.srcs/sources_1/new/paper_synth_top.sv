@@ -86,8 +86,8 @@ module paper_synth_top(
     logic sample_en;
 
     logic hsync, vsync, vde;
-    logic [7:0] rgb [3];
-    logic [7:0] cam_rgb [3];
+    logic [23:0] rgb;
+    logic [23:0] cam_rgb;
     logic reset_ah;
     
     logic cam_scl, cam_scl_i, cam_scl_t;
@@ -101,9 +101,9 @@ module paper_synth_top(
             rgb = cam_rgb;
         end else begin
             if (drawX[4] ^ drawY[4])
-                rgb = '{8'hFF, 8'h5F, 8'h05};
+                rgb = 24'hFF5F05;
             else
-                rgb = '{8'h13, 8'h29, 8'h4B};
+                rgb = 24'h13294B;
         end
     end
     
@@ -187,7 +187,7 @@ module paper_synth_top(
         .disp_drawX(drawX),
         .disp_drawY(drawY),
         .disp_pixel_clk(clk_25MHz),
-        .disp_rgb('{cam_rgb[0], cam_rgb[1], cam_rgb[2]})
+        .disp_rgb(cam_rgb)
     );
     
     IOBUF scl_iobuf (.I(cam_scl), .O(cam_scl_i), .T(cam_scl_t), .IO(S_CAM_SCL));
@@ -272,9 +272,9 @@ module paper_synth_top(
         .pix_clk_locked(locked),
         .rst(reset_ah),
         //Color and Sync Signals
-        .red(rgb[0]),
-        .green(rgb[1]),
-        .blue(rgb[2]),
+        .red(rgb[23:16]),
+        .green(rgb[15:8]),
+        .blue(rgb[7:0]),
         .hsync(hsync),
         .vsync(vsync),
         .vde(vde),
