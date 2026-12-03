@@ -101,11 +101,12 @@ int OV7670_init(void) {
     cfg("COM17: DSP color bar off", REG_COM17, 0x00, 0xFF);
 #endif
 
-    cfg("COM7: VGA resolution, YUV output, test pattern off", REG_COM7, COM7_YUV, 0xFF);
-    cfg("CLKRC: clock prescaler (PCLK = XCLK / (1+1))", REG_CLKRC, 0x01, 0xFF);
-    cfg("TSLB: YUV byte order (verify empirically)", REG_TSLB, TSLB_YLAST, 0xFF);
-    cfg("COM13: gamma on, UV saturation auto adjust", REG_COM13, COM13_GAMMA | COM13_UVSAT, 0xFF);
-    cfg("COM15: full output range 00-FF", REG_COM15, COM15_R00FF, 0xFF);
+    cfg("COM7:\tRGB output format", REG_COM7, COM7_RGB, 0xFF);
+    cfg("COM15:\tRGB565, output range 00-FF", REG_COM15, COM15_RGB565 | COM15_R00FF, 0xFF);
+    cfg("RGB444:\tDisable RGB444", REG_RGB444, 0x00, 0xFF);
+    cfg("CLKRC:\tclock prescaler (PCLK = XCLK / (1+1))", REG_CLKRC, 0x01, 0xFF);
+//    cfg("TSLB:\tYUV byte order (verify empirically)", REG_TSLB, TSLB_YLAST, 0xFF);
+    cfg("COM13:\tgamma on, UV saturation auto adjust", REG_COM13, COM13_GAMMA | COM13_UVSAT, 0xFF);
 //    cfg("AEW: setting lower limit to 0xA5" , REG_AEW, 0xA5, 0xFF);
 //    cfg("AEB: setting upper limit to 0x90", REG_AEB, 0x90, 0xFF);
 //	cfg("VPT: something something to 0xF6" , REG_VPT, 0xF6, 0xFF);
