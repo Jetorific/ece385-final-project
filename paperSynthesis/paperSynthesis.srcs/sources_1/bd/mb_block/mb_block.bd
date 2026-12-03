@@ -1,7 +1,7 @@
 {
   "design": {
     "design_info": {
-      "boundary_crc": "0x7C10FA02F1A82711",
+      "boundary_crc": "0xC48F3D43F9CBA5FD",
       "device": "xc7s50csga324-1",
       "gen_directory": "../../../../paperSynthesis.gen/sources_1/bd/mb_block",
       "name": "mb_block",
@@ -41,8 +41,10 @@
         "m04_couplers": {},
         "m05_couplers": {},
         "m06_couplers": {},
-        "m07_couplers": {}
-      }
+        "m07_couplers": {},
+        "m08_couplers": {}
+      },
+      "camera_controller_0": ""
     },
     "interface_ports": {
       "gpio_usb_rst": {
@@ -236,6 +238,38 @@
             "value_src": "const_prop"
           }
         }
+      },
+      "S_VS": {
+        "direction": "I"
+      },
+      "S_HS": {
+        "direction": "I"
+      },
+      "S_PCLK": {
+        "direction": "I"
+      },
+      "S_DATA": {
+        "direction": "I",
+        "left": "7",
+        "right": "0"
+      },
+      "disp_drawX": {
+        "direction": "I",
+        "left": "9",
+        "right": "0"
+      },
+      "disp_drawY": {
+        "direction": "I",
+        "left": "9",
+        "right": "0"
+      },
+      "disp_pixel_clk": {
+        "direction": "I"
+      },
+      "disp_rgb": {
+        "direction": "O",
+        "left": "23",
+        "right": "0"
       }
     },
     "components": {
@@ -628,7 +662,7 @@
         "xci_name": "mb_block_microblaze_0_axi_periph_0",
         "parameters": {
           "NUM_MI": {
-            "value": "8"
+            "value": "9"
           }
         },
         "interface_ports": {
@@ -673,6 +707,11 @@
             "vlnv": "xilinx.com:interface:aximm_rtl:1.0"
           },
           "M07_AXI": {
+            "mode": "Master",
+            "vlnv_bus_definition": "xilinx.com:interface:aximm:1.0",
+            "vlnv": "xilinx.com:interface:aximm_rtl:1.0"
+          },
+          "M08_AXI": {
             "mode": "Master",
             "vlnv_bus_definition": "xilinx.com:interface:aximm:1.0",
             "vlnv": "xilinx.com:interface:aximm_rtl:1.0"
@@ -835,6 +874,22 @@
           "M07_ARESETN": {
             "type": "rst",
             "direction": "I"
+          },
+          "M08_ACLK": {
+            "type": "clk",
+            "direction": "I",
+            "parameters": {
+              "ASSOCIATED_BUSIF": {
+                "value": "M08_AXI"
+              },
+              "ASSOCIATED_RESET": {
+                "value": "M08_ARESETN"
+              }
+            }
+          },
+          "M08_ARESETN": {
+            "type": "rst",
+            "direction": "I"
           }
         },
         "components": {
@@ -845,7 +900,7 @@
             "inst_hier_path": "microblaze_0_axi_periph/xbar",
             "parameters": {
               "NUM_MI": {
-                "value": "8"
+                "value": "9"
               },
               "NUM_SI": {
                 "value": "1"
@@ -866,7 +921,8 @@
                   "M04_AXI",
                   "M05_AXI",
                   "M06_AXI",
-                  "M07_AXI"
+                  "M07_AXI",
+                  "M08_AXI"
                 ]
               }
             }
@@ -1374,6 +1430,62 @@
                 ]
               }
             }
+          },
+          "m08_couplers": {
+            "interface_ports": {
+              "M_AXI": {
+                "mode": "Master",
+                "vlnv_bus_definition": "xilinx.com:interface:aximm:1.0",
+                "vlnv": "xilinx.com:interface:aximm_rtl:1.0"
+              },
+              "S_AXI": {
+                "mode": "Slave",
+                "vlnv_bus_definition": "xilinx.com:interface:aximm:1.0",
+                "vlnv": "xilinx.com:interface:aximm_rtl:1.0"
+              }
+            },
+            "ports": {
+              "M_ACLK": {
+                "type": "clk",
+                "direction": "I",
+                "parameters": {
+                  "ASSOCIATED_BUSIF": {
+                    "value": "M_AXI"
+                  },
+                  "ASSOCIATED_RESET": {
+                    "value": "M_ARESETN"
+                  }
+                }
+              },
+              "M_ARESETN": {
+                "type": "rst",
+                "direction": "I"
+              },
+              "S_ACLK": {
+                "type": "clk",
+                "direction": "I",
+                "parameters": {
+                  "ASSOCIATED_BUSIF": {
+                    "value": "S_AXI"
+                  },
+                  "ASSOCIATED_RESET": {
+                    "value": "S_ARESETN"
+                  }
+                }
+              },
+              "S_ARESETN": {
+                "type": "rst",
+                "direction": "I"
+              }
+            },
+            "interface_nets": {
+              "m08_couplers_to_m08_couplers": {
+                "interface_ports": [
+                  "S_AXI",
+                  "M_AXI"
+                ]
+              }
+            }
           }
         },
         "interface_nets": {
@@ -1423,6 +1535,12 @@
             "interface_ports": [
               "M07_AXI",
               "m07_couplers/M_AXI"
+            ]
+          },
+          "m08_couplers_to_microblaze_0_axi_periph": {
+            "interface_ports": [
+              "M08_AXI",
+              "m08_couplers/M_AXI"
             ]
           },
           "microblaze_0_axi_periph_to_s00_couplers": {
@@ -1484,6 +1602,12 @@
               "xbar/M07_AXI",
               "m07_couplers/S_AXI"
             ]
+          },
+          "xbar_to_m08_couplers": {
+            "interface_ports": [
+              "xbar/M08_AXI",
+              "m08_couplers/S_AXI"
+            ]
           }
         },
         "nets": {
@@ -1501,6 +1625,7 @@
               "m05_couplers/M_ACLK",
               "m06_couplers/M_ACLK",
               "m07_couplers/M_ACLK",
+              "m08_couplers/M_ACLK",
               "m00_couplers/S_ACLK",
               "m01_couplers/S_ACLK",
               "m02_couplers/S_ACLK",
@@ -1508,7 +1633,8 @@
               "m04_couplers/S_ACLK",
               "m05_couplers/S_ACLK",
               "m06_couplers/S_ACLK",
-              "m07_couplers/S_ACLK"
+              "m07_couplers/S_ACLK",
+              "m08_couplers/S_ACLK"
             ]
           },
           "microblaze_0_axi_periph_ARESETN_net": {
@@ -1525,6 +1651,7 @@
               "m05_couplers/M_ARESETN",
               "m06_couplers/M_ARESETN",
               "m07_couplers/M_ARESETN",
+              "m08_couplers/M_ARESETN",
               "m00_couplers/S_ARESETN",
               "m01_couplers/S_ARESETN",
               "m02_couplers/S_ARESETN",
@@ -1532,10 +1659,17 @@
               "m04_couplers/S_ARESETN",
               "m05_couplers/S_ARESETN",
               "m06_couplers/S_ARESETN",
-              "m07_couplers/S_ARESETN"
+              "m07_couplers/S_ARESETN",
+              "m08_couplers/S_ARESETN"
             ]
           }
         }
+      },
+      "camera_controller_0": {
+        "vlnv": "xilinx.com:user:camera_controller:1.0",
+        "xci_name": "mb_block_camera_controller_0_0",
+        "xci_path": "ip\\mb_block_camera_controller_0_0\\mb_block_camera_controller_0_0.xci",
+        "inst_hier_path": "camera_controller_0"
       }
     },
     "interface_nets": {
@@ -1623,6 +1757,12 @@
           "axi_iic_0/S_AXI"
         ]
       },
+      "microblaze_0_axi_periph_M08_AXI": {
+        "interface_ports": [
+          "microblaze_0_axi_periph/M08_AXI",
+          "camera_controller_0/S00_AXI"
+        ]
+      },
       "microblaze_0_debug": {
         "interface_ports": [
           "mdm_1/MBDEBUG_0",
@@ -1655,10 +1795,40 @@
       }
     },
     "nets": {
+      "S_DATA_1": {
+        "ports": [
+          "S_DATA",
+          "camera_controller_0/S_DATA"
+        ]
+      },
+      "S_HS_1": {
+        "ports": [
+          "S_HS",
+          "camera_controller_0/S_HS"
+        ]
+      },
+      "S_PCLK_1": {
+        "ports": [
+          "S_PCLK",
+          "camera_controller_0/S_PCLK"
+        ]
+      },
+      "S_VS_1": {
+        "ports": [
+          "S_VS",
+          "camera_controller_0/S_VS"
+        ]
+      },
       "axi_uartlite_0_interrupt": {
         "ports": [
           "axi_uartlite_0/interrupt",
           "microblaze_0_xlconcat/In1"
+        ]
+      },
+      "camera_controller_0_disp_rgb": {
+        "ports": [
+          "camera_controller_0/disp_rgb",
+          "disp_rgb"
         ]
       },
       "clk_100MHz_1": {
@@ -1671,6 +1841,24 @@
         "ports": [
           "clk_wiz_1/locked",
           "rst_clk_wiz_1_100M/dcm_locked"
+        ]
+      },
+      "disp_drawX_1": {
+        "ports": [
+          "disp_drawX",
+          "camera_controller_0/disp_drawX"
+        ]
+      },
+      "disp_drawY_1": {
+        "ports": [
+          "disp_drawY",
+          "camera_controller_0/disp_drawY"
+        ]
+      },
+      "disp_pixel_clk_1": {
+        "ports": [
+          "disp_pixel_clk",
+          "camera_controller_0/disp_pixel_clk"
         ]
       },
       "gpio_usb_int_ip2intc_irpt": {
@@ -1712,7 +1900,10 @@
           "microblaze_0_axi_periph/M04_ACLK",
           "microblaze_0_axi_periph/M05_ACLK",
           "microblaze_0_axi_periph/M06_ACLK",
-          "microblaze_0_axi_periph/M07_ACLK"
+          "microblaze_0_axi_periph/M07_ACLK",
+          "microblaze_0_axi_periph/M08_ACLK",
+          "camera_controller_0/clk",
+          "camera_controller_0/s00_axi_aclk"
         ]
       },
       "microblaze_0_intr": {
@@ -1761,7 +1952,9 @@
           "microblaze_0_axi_periph/M04_ARESETN",
           "microblaze_0_axi_periph/M05_ARESETN",
           "microblaze_0_axi_periph/M06_ARESETN",
-          "microblaze_0_axi_periph/M07_ARESETN"
+          "microblaze_0_axi_periph/M07_ARESETN",
+          "microblaze_0_axi_periph/M08_ARESETN",
+          "camera_controller_0/s00_axi_aresetn"
         ]
       },
       "spi_usb_io0_o": {
@@ -1832,6 +2025,13 @@
                 "offset": "0x40600000",
                 "range": "64K"
               },
+              "SEG_camera_controller_0_S00_AXI_reg": {
+                "address_block": "/camera_controller_0/S00_AXI/S00_AXI_reg",
+                "offset": "0x44A10000",
+                "range": "64K",
+                "offset_base_param": "C_S00_AXI_BASEADDR",
+                "offset_high_param": "C_S00_AXI_HIGHADDR"
+              },
               "SEG_dlmb_bram_if_cntlr_Mem": {
                 "address_block": "/microblaze_0_local_memory/dlmb_bram_if_cntlr/SLMB/Mem",
                 "offset": "0x00000000",
@@ -1872,7 +2072,7 @@
       "file": {
         "name": "X:/Xilinx/VivadoProjects/final-project/paperSynthesis/workspace/paper_synthesis/Debug/paper_synthesis.elf",
         "type": "ELF",
-        "checksum": "1211143699",
+        "checksum": "2312021356",
         "IsVisible": "1",
         "ScopedToRef": "mb_block",
         "ScopedToCell": [

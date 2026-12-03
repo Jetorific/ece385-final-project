@@ -566,6 +566,17 @@
 
 /******************************************************************/
 
+/* Definitions for driver CAMERA_CONTROLLER */
+#define XPAR_CAMERA_CONTROLLER_NUM_INSTANCES 1
+
+/* Definitions for peripheral CAMERA_CONTROLLER_0 */
+#define XPAR_CAMERA_CONTROLLER_0_DEVICE_ID 0
+#define XPAR_CAMERA_CONTROLLER_0_S00_AXI_BASEADDR 0x44A10000
+#define XPAR_CAMERA_CONTROLLER_0_S00_AXI_HIGHADDR 0x44A1FFFF
+
+
+/******************************************************************/
+
 /* Definitions for driver GPIO */
 #define XPAR_XGPIO_NUM_INSTANCES 3
 
