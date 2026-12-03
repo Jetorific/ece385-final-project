@@ -83,7 +83,8 @@ int main() {
    	BYTE rcode;
 	BOOT_MOUSE_REPORT buf;		//USB mouse report
 	BOOT_KBD_REPORT kbdbuf;
-	unsigned char MIDIbuf[4];
+	BYTE MIDIbuf[64];			// Stores up to 64 bytes of MIDI messages
+	WORD len;					// # of MIDI messages transmitted
 	u32 midi_data; // Used for printing MIDI to GPIO
 
 	BYTE runningdebugflag = 0;//flag to dump out a bunch of information when we first get to USB_STATE_RUNNING
@@ -145,24 +146,27 @@ int main() {
 			}
 
 			else if (device == 4) {
-				rcode = MIDIPoll(&MIDIbuf);
-				if (rcode == hrNAK) {
-					continue;
-				}
+				rcode = MIDIPoll(&MIDIbuf, sizeof(MIDIbuf), &len);
+				if (rcode == hrNAK) {continue;}
 				if (rcode) {
 				    xil_printf("MIDI poll error: %x\r\n", rcode);
 				    continue;
 				}
-				xil_printf("Status: ");
-				xil_printf("%x ", MIDIbuf[1]);
-				xil_printf("Note Number: ");
-				xil_printf("%x ", MIDIbuf[2]);
-				xil_printf("Velocity: ");
-				xil_printf("%x\r\n", MIDIbuf[3]);
+//				xil_printf("Status: ");
+//				xil_printf("%x ", MIDIbuf[1]);
+//				xil_printf("Note Number: ");
+//				xil_printf("%x ", MIDIbuf[2]);
+//				xil_printf("Velocity: ");
+//				xil_printf("%x\r\n", MIDIbuf[3]);
 
-				// velocity, note, status, idk
-				memcpy(&midi_data, MIDIbuf, 4);
-				printMIDI(midi_data);
+				for (WORD i = 0; i + 3 < len; i += 4) {
+					BYTE code_index = MIDIbuf[i] & 0x0F; 					// Bitmask to get code index
+					if (code_index < 0x8 || code_index > 0xE) {continue;} 	// Accept code indexes for events we're interested in (note on/off, control change, program change, pitch bend, etc.)
+
+					// velocity, note, status, idk (MS to LS)
+					memcpy(&midi_data, &MIDIbuf[i], 4);
+					printMIDI(midi_data);
+				};
 			}
 		} else if (GetUsbTaskState() == USB_STATE_ERROR) {
 			if (!errorflag) {

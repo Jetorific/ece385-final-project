@@ -131,12 +131,8 @@ BOOL MIDIProbe(BYTE address, DWORD flags) {
 	return TRUE;
 }
 
-BYTE MIDIPoll(void* buf) {
-    BYTE rcode;
-	MAXreg_wr( rPERADDR, midi_addr);    //set peripheral address
-	rcode = XferInTransfer(midi_addr, 1, 8, (BYTE*) buf,
-			devtable[midi_addr].epinfo[1].MaxPktSize);
-	return (rcode);
+BYTE MIDIPoll(BYTE* buf, WORD capacity, WORD *len) {
+    return XferInPacket(midi_addr, 1, buf, capacity, len);
 }
 
 BOOL MIDIEventHandler(BYTE address, BYTE event, void *data, DWORD size) {

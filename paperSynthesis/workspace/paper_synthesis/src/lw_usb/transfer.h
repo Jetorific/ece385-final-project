@@ -229,6 +229,7 @@ BYTE XferCtrlND(BYTE addr, BYTE ep, WORD nbytes, BYTE* dataptr, BOOL direction);
 BYTE XferDispatchPkt(BYTE token, BYTE endpoint_number);
 BYTE XferInTransfer(BYTE addr, BYTE ep_index, WORD nbytes, BYTE* data,
 		BYTE maxpktsize);
+BYTE XferInPacket(BYTE addr, BYTE ep_index, BYTE *data, WORD capacity, WORD *actual_length);
 //BYTE XferInTransfer_mps( BYTE ep, char* data, BYTE maxpktsize );
 void USB_init(void);
 void USB_Task(void);
