@@ -101,9 +101,9 @@ module paper_synth_top(
             rgb = cam_rgb;
         end else begin
             if (drawX[4] ^ drawY[4])
-                rgb = {8'hFF, 8'h5F, 8'h05};
+                rgb = '{8'hFF, 8'h5F, 8'h05};
             else
-                rgb = {8'h13, 8'h29, 8'h4B};
+                rgb = '{8'h13, 8'h29, 8'h4B};
         end
     end
     
@@ -120,7 +120,7 @@ module paper_synth_top(
     hex_driver HexA (
         .clk(Clk),
         .reset(reset_ah),
-        .in({midi_data[31:28], midi_data[27:24], midi_data[23:20], midi_data[19:16]}),
+        .in('{midi_data[31:28], midi_data[27:24], midi_data[23:20], midi_data[19:16]}),
         .hex_seg(hex_segA),
         .hex_grid(hex_gridA)
     );
@@ -128,7 +128,7 @@ module paper_synth_top(
     hex_driver HexB (
         .clk(Clk),
         .reset(reset_ah),
-        .in({midi_data[15:12], midi_data[11:8], midi_data[7:4], midi_data[3:0]}),
+        .in('{midi_data[15:12], midi_data[11:8], midi_data[7:4], midi_data[3:0]}),
         .hex_seg(hex_segB),
         .hex_grid(hex_gridB)
     );

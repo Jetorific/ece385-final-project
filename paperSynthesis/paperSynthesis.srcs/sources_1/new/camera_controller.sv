@@ -109,6 +109,11 @@ module camera_controller(
     logic [9:0] x, y;
     logic       phase;     // 0: Y byte, 1: U/V byte
     
+    // ---- Average two rows together ----
+    (* ram_style = "distributed" *) logic [7:0] linebuf [0:639];    // Store pixel data for one line to be averaged later (LUTRAM)
+    logic [8:0] pair_sum;                                           // old pixel + new pixel
+    assign pair_sum = {1'b0, linebuf[x[9:0]]} + {1'b0, data_now};   //  ...
+    
     always_ff @(posedge clk) begin
         wea <= 1'b0;
     
@@ -125,10 +130,14 @@ module camera_controller(
             end else if (in_line && pclk_rise) begin
                 phase <= ~phase;    // Invert phase for next byte
                 if (!phase) begin   // Capture data if looking at Y byte
-                    if (hs_now && x < 10'd640 && y < 10'd480) begin
-                        addra   <= ({9'd0, {y >> 1}} << 9) + ({9'd0, {y >> 1}} << 7) + {9'd0, x}; // 640*floor(y/2) + x
-                        wr_data <= data_now[7:0];   // Get 8 bits of luminance
-                        wea     <= 1'b1;            // Write to memory
+                    if (hs_now && x < 10'd640 && y < 10'd480) begin // If (x,y) within active camera region
+                        if (!y[0]) begin
+                            linebuf[x] <= data_now;
+                        end else begin
+                            addra   <= ({9'd0, y[9:1]} << 9) + ({9'd0, y[9:1]} << 7) + {9'd0, x}; // 640*floor(y/2) + x
+                            wr_data <= pair_sum[8:1];   // Get 8 bits of luminance
+                            wea     <= 1'b1;            // Write to memory
+                        end
                     end
                     x <= x + 1'b1;
                 end
@@ -143,11 +152,11 @@ module camera_controller(
         
         // y*640 + x = (y<<9) + (y<<7) + x
         if (in_range)
-            addrb = ({9'd0, {disp_drawY >> 1}} << 9) + ({9'd0, {disp_drawY >> 1}} << 7) + {9'd0, disp_drawX};
+            addrb = ({9'd0, disp_drawY[9:1]} << 9) + ({9'd0, disp_drawY[9:1]} << 7) + {9'd0, disp_drawX};
         else
-            addrb = 19'b0;
+            addrb = 18'b0;
         
-        disp_rgb = in_range_d ? {rd_data, rd_data, rd_data} : {8'h00, 8'h00, 8'h00};
+        disp_rgb = in_range_d ? '{rd_data, rd_data, rd_data} : '{8'h00, 8'h00, 8'h00};
     end
     
     // in_range_d accounts for 1 clock cycle of BRAM latency
