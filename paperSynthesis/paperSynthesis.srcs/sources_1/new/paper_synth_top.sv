@@ -86,8 +86,8 @@ module paper_synth_top(
     logic sample_en;
 
     logic hsync, vsync, vde;
-    logic [11:0] rgb;
-    logic [11:0] cam_rgb;
+    logic [7:0] rgb [2];
+    logic [7:0] cam_rgb [2];
     logic reset_ah;
     
     logic cam_scl, cam_scl_i, cam_scl_t;
@@ -97,13 +97,13 @@ module paper_synth_top(
     
     // Temporary VGA output
     always_comb begin
-        if (sw_i[0]) begin
+        if (sw_i[12]) begin
             rgb = cam_rgb;
         end else begin
             if (drawX[4] ^ drawY[4])
-                rgb = 12'hF60;
+                rgb = {8'hFF, 8'h5F, 8'h05};
             else
-                rgb = 12'h135;
+                rgb = {8'h13, 8'h29, 8'h4B};
         end
     end
     
@@ -262,9 +262,9 @@ module paper_synth_top(
         .pix_clk_locked(locked),
         .rst(reset_ah),
         //Color and Sync Signals
-        .red(rgb[11:8]),
-        .green(rgb[7:4]),
-        .blue(rgb[3:0]),
+        .red(rgb[0]),
+        .green(rgb[1]),
+        .blue(rgb[2]),
         .hsync(hsync),
         .vsync(vsync),
         .vde(vde),
