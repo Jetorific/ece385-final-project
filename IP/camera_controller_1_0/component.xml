@@ -301,7 +301,7 @@
         <spirit:parameters>
           <spirit:parameter>
             <spirit:name>viewChecksum</spirit:name>
-            <spirit:value>02e2a59e</spirit:value>
+            <spirit:value>4c29939f</spirit:value>
           </spirit:parameter>
         </spirit:parameters>
       </spirit:view>
@@ -320,7 +320,7 @@
         <spirit:parameters>
           <spirit:parameter>
             <spirit:name>viewChecksum</spirit:name>
-            <spirit:value>02e2a59e</spirit:value>
+            <spirit:value>4c29939f</spirit:value>
           </spirit:parameter>
         </spirit:parameters>
       </spirit:view>
@@ -848,6 +848,7 @@
       <spirit:file>
         <spirit:name>src/blk_mem_gen_1_1/blk_mem_gen_1.xci</spirit:name>
         <spirit:userFileType>xci</spirit:userFileType>
+        <spirit:userFileType>CELL_NAME_threshold_counts</spirit:userFileType>
       </spirit:file>
       <spirit:file>
         <spirit:name>src/blk_mem_gen_0/blk_mem_gen_0.xci</spirit:name>
@@ -861,7 +862,7 @@
       <spirit:file>
         <spirit:name>hdl/camera_controller_v1_0.sv</spirit:name>
         <spirit:fileType>systemVerilogSource</spirit:fileType>
-        <spirit:userFileType>CHECKSUM_637deeed</spirit:userFileType>
+        <spirit:userFileType>CHECKSUM_91f4c379</spirit:userFileType>
       </spirit:file>
     </spirit:fileSet>
     <spirit:fileSet>
@@ -879,6 +880,7 @@
       <spirit:file>
         <spirit:name>src/blk_mem_gen_1_1/blk_mem_gen_1.xci</spirit:name>
         <spirit:userFileType>xci</spirit:userFileType>
+        <spirit:userFileType>CELL_NAME_threshold_counts</spirit:userFileType>
       </spirit:file>
       <spirit:file>
         <spirit:name>src/blk_mem_gen_0/blk_mem_gen_0.xci</spirit:name>
@@ -1022,14 +1024,14 @@
       <xilinx:xpmLibraries>
         <xilinx:xpmLibrary>XPM_MEMORY</xilinx:xpmLibrary>
       </xilinx:xpmLibraries>
-      <xilinx:coreRevision>6</xilinx:coreRevision>
-      <xilinx:coreCreationDateTime>2026-12-03T08:42:44Z</xilinx:coreCreationDateTime>
+      <xilinx:coreRevision>7</xilinx:coreRevision>
+      <xilinx:coreCreationDateTime>2026-12-03T10:54:33Z</xilinx:coreCreationDateTime>
     </xilinx:coreExtensions>
     <xilinx:packagingInfo>
       <xilinx:xilinxVersion>2022.2</xilinx:xilinxVersion>
       <xilinx:checksum xilinx:scope="busInterfaces" xilinx:value="98318877"/>
       <xilinx:checksum xilinx:scope="memoryMaps" xilinx:value="ed1368d5"/>
-      <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="628759d3"/>
+      <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="198de63b"/>
       <xilinx:checksum xilinx:scope="ports" xilinx:value="e47e7e6e"/>
       <xilinx:checksum xilinx:scope="hdlParameters" xilinx:value="a3202c2c"/>
       <xilinx:checksum xilinx:scope="parameters" xilinx:value="5c131335"/>

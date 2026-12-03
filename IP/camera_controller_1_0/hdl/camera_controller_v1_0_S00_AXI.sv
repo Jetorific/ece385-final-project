@@ -10,7 +10,8 @@ module camera_controller_v1_0_S00_AXI #(
     parameter int C_S_AXI_ADDR_WIDTH = 6
 )(
     // Users to add ports here
-
+    output logic                                 phase_init,
+    output logic                                 swap_bytes,
     // User ports ends
     // Do not modify the ports beyond this line
 
@@ -183,6 +184,10 @@ module camera_controller_v1_0_S00_AXI #(
     end
 
     // Add user logic here
+    always_comb begin
+        phase_init = slv_reg[0];
+        swap_bytes = slv_reg[1];
+    end
 
     // User logic ends
 

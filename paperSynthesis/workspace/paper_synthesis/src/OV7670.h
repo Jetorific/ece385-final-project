@@ -8,6 +8,13 @@
 #define IIC_BASE XPAR_AXI_IIC_0_BASEADDR   // check the name in xparameters.h
 #define OV_ADDR  0x21                      // 7-bit
 
+struct CAM_CTRL_STRUCT {
+	u32 	phase_init;
+	u32 	swap_bytes;
+};
+
+static volatile struct CAM_CTRL_STRUCT* cam_ctrl = ((struct CAM_CTRL_STRUCT*) XPAR_CAMERA_CONTROLLER_0_S00_AXI_BASEADDR);
+
 // Transmit n bytes to the camera. Returns 1 on success, 0 on failure.
 int sccb_tx(const u8 *d, int n);
 

@@ -1,4 +1,4 @@
-04:28:17 **** Incremental Build of configuration Debug for project paper_synthesis ****
+05:36:16 **** Incremental Build of configuration Debug for project paper_synthesis ****
 make all 
 'Building file: ../src/OV7670.c'
 'Invoking: MicroBlaze gcc compiler'
@@ -13,9 +13,9 @@ mb-gcc -Wl,-T -Wl,../src/lscript.ld -LX:/Xilinx/VivadoProjects/final-project/pap
 'Invoking: MicroBlaze Print Size'
 mb-size paper_synthesis.elf  |tee "paper_synthesis.elf.size"
    text	   data	    bss	    dec	    hex	filename
-  29796	    504	   3956	  34256	   85d0	paper_synthesis.elf
+  29768	    512	   3952	  34232	   85b8	paper_synthesis.elf
 'Finished building: paper_synthesis.elf.size'
 ' '
 
-04:28:21 Build Finished (took 3s.285ms)
+05:36:19 Build Finished (took 2s.982ms)
 

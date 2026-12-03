@@ -99,9 +99,9 @@ module paper_synth_top(
     always_comb begin
         if (sw_i[12]) begin
             case (sw_i[1:0])
-                2'h1:       rgb = '{cam_rgb[0], cam_rgb[0], cam_rgb[0]};
-                2'h2:       rgb = '{cam_rgb[1], cam_rgb[1], cam_rgb[1]};
-                2'h3:       rgb = '{cam_rgb[2], cam_rgb[2], cam_rgb[2]};
+                2'h1:       rgb = {3{cam_rgb[23:16]}};  // red
+                2'h2:       rgb = {3{cam_rgb[15:8]}};   // green
+                2'h3:       rgb = {3{cam_rgb[7:0]}};    // blue
                 default:    rgb = cam_rgb;
             endcase
         end else begin

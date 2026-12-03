@@ -101,6 +101,9 @@ int OV7670_init(void) {
     int st = XIic_DynInit(IIC_BASE);
     xil_printf("IIC init: %d (0 = success)\r\n", st);
 
+    cam_ctrl->phase_init = 0;
+	cam_ctrl->swap_bytes = 1;
+
     cfg("COM7: soft reset, restores all registers to defaults", REG_COM7, COM7_RESET, 0x00);
     usleep(100000);
 
@@ -150,18 +153,19 @@ int OV7670_init(void) {
 //    cfg("COM10: supress PCLK when HREF low", REG_COM10, COM10_PCLK_HB, 0xFF);
 
     ov_write(REG_COM7, COM7_RGB);   usleep(20000);   // absolute write, then settle
-    ov_write(REG_COM3, COM3_SWAP);
+    ov_write(REG_CLKRC, 0x03);
+    sleep(5);
+    xil_printf("More stuff\r\n");
     ov_write(REG_COM10, 0x00);
     ov_write(REG_RGB444, 0x00);
     ov_write(REG_COM1, 0x00);
     ov_write(REG_COM15, COM15_RGB565 | COM15_R00FF);
-    ov_write(REG_COM9, 0x38);
-    ov_write(0x4F, 0xB3); ov_write(0x50, 0xB3); ov_write(0x51, 0x00);
-    ov_write(0x52, 0x3D); ov_write(0x53, 0xA7); ov_write(0x54, 0xE4);
-    ov_write(REG_CMATRIX_SIGN, 0x9E);
-    ov_write(REG_COM13, COM13_GAMMA | COM13_UVSAT);
-    ov_write(REG_CLKRC, 0x01);       // last, as the driver does
-
+//    ov_write(REG_COM9, 0x38);
+//    ov_write(0x4F, 0xB3); ov_write(0x50, 0xB3); ov_write(0x51, 0x00);
+//    ov_write(0x52, 0x3D); ov_write(0x53, 0xA7); ov_write(0x54, 0xE4);
+//    ov_write(REG_CMATRIX_SIGN, 0x9E);
+//    ov_write(REG_COM13, COM13_GAMMA | COM13_UVSAT);
+    sleep(5);
     xil_printf("OV7670 configured.\r\n");
     return 1;
 }

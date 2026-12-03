@@ -47,11 +47,15 @@ module camera_controller_v1_0 #(
     output logic                                   s00_axi_rvalid,
     input  logic                                   s00_axi_rready
 );
+    logic phase_init, swap_bytes;
 
     camera_controller_v1_0_S00_AXI #(
         .C_S_AXI_DATA_WIDTH(C_S00_AXI_DATA_WIDTH),
         .C_S_AXI_ADDR_WIDTH(C_S00_AXI_ADDR_WIDTH)
     ) camera_controller_v1_0_S00_AXI_inst (
+        .phase_init(phase_init),
+        .swap_bytes(swap_bytes),
+        
         .S_AXI_ACLK    (s00_axi_aclk),
         .S_AXI_ARESETN (s00_axi_aresetn),
         .S_AXI_AWADDR  (s00_axi_awaddr),
@@ -179,9 +183,16 @@ module camera_controller_v1_0 #(
     // ---- Average two rows together ----
     (* ram_style = "distributed" *) logic [8:0] linebuf [0:639];    // Store pixel data for one line to be averaged later (LUTRAM)
     // LUTRAM good for smaller buffers
-    logic [5:0]  pixel_rg;                                          // Store 3 bits each of red and green
-    logic [8:0]  pixel_rgb;                                         // Red, green, and blue
-    assign pixel_rgb = {pixel_rg, data_now[4:2]};                   //  ...
+//    logic [5:0]  pixel_rg;                                          // Store 3 bits each of red and green
+//    logic [8:0]  pixel_rgb;                                         // Red, green, and blue
+//    assign pixel_rgb = {pixel_rg, data_now[4:2]};                   //  ...
+    
+    logic [8:0] pixel_rgb;
+    logic [7:0] first_byte;
+    logic [7:0] hi, lo;
+    assign hi = swap_bytes ? data_now  : first_byte;
+    assign lo = swap_bytes ? first_byte : data_now;
+    assign pixel_rgb = {hi[7:5], hi[2:0], lo[4:2]};
     
     logic [11:0] pair_sum;                                          // old pixel + new pixel
     assign pair_sum = {                                             //  ...
@@ -194,26 +205,28 @@ module camera_controller_v1_0 #(
         fb_wea <= 1'b0;
     
         if (vs_f) begin
-            x <= '0; y <= '0; phase <= 1'b1; // TEMPORARY: reset phase to 1
+            x <= '0; y <= '0; phase <= phase_init;
         end else begin
             if (line_end) begin
                 if (y < 10'd1000) y <= y + 1'b1;
                 x     <= '0;
-                phase <= 1'b1; // TEMPORARY: reset phase to 1
+                phase <= phase_init;
             end else if (line_start) begin
                 x     <= '0;
-                phase <= 1'b1; // TEMPORARY: reset phase to 1
+                phase <= phase_init;
             end else if (in_line && pclk_rise) begin
                 phase <= ~phase;    // Invert phase for next byte
                 if (hs_now && x < 10'd640 && y < 10'd480) begin     // If (x,y) within active camera region
                     if (!y[0]) begin
                         if (!phase)
-                            pixel_rg <= {data_now[7:5], data_now[2:0]}; // Get most significant 3 bits of red and green
+//                            pixel_rg <= {data_now[7:5], data_now[2:0]}; // Get most significant 3 bits of red and green
+                            first_byte <= data_now;
                         else
                             linebuf[x] <= pixel_rgb;        // Store old pixel rgb in buffer
                     end else begin
                         if (!phase) begin
-                            pixel_rg <= {data_now[7:5], data_now[2:0]}; // Get most significant 3 bits of red and green
+//                            pixel_rg <= {data_now[7:5], data_now[2:0]}; // Get most significant 3 bits of red and green
+                            first_byte <= data_now;
                         end else begin
                             fb_addra   <= ({9'd0, y[9:1]} << 9) + ({9'd0, y[9:1]} << 7) + {9'd0, x}; // 640*floor(y/2) + x
 //                            fb_wr_data <= {pair_sum[11:9], pair_sum[7:5], pair_sum[3:1]};    // Get averaged 3 bits each of rgb
