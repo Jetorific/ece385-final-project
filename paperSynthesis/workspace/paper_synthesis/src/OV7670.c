@@ -165,42 +165,26 @@ int OV7670_init(void) {
     return 1;
 #endif
 
-//    cfg("COM7:\tRGB output format", REG_COM7, COM7_RGB, 0xFF);
-//    cfg("COM15:\tRGB565, output range 00-FF", REG_COM15, COM15_RGB565 | COM15_R00FF, 0xFF);
-//    cfg("RGB444:\tDisable RGB444", REG_RGB444, 0x00, 0xFF);
-//    cfg("CLKRC:\tclock prescaler (PCLK = XCLK / (1+1))", REG_CLKRC, 0x01, 0xFF);
-
-//    cfg("TSLB:\tYUV byte order (verify empirically)", REG_TSLB, TSLB_YLAST, 0xFF);
-//    cfg("COM13:\tgamma on, UV saturation auto adjust", REG_COM13, COM13_GAMMA | COM13_UVSAT, 0xFF);
-//    cfg("COM3: enable byte swap", REG_COM3, COM3_SWAP, 0xFF);
-//    cfg("AEW: setting upper limit to 0xA5" , REG_AEW, 0xA5, 0xFF);
-//    cfg("AEB: setting lower limit to 0x90", REG_AEB, 0x90, 0xFF);
-//	cfg("VPT: something something to 0xF6" , REG_VPT, 0xF6, 0xFF);
-//    cfg("COM10: supress PCLK when HREF low", REG_COM10, COM10_PCLK_HB, 0xFF);
-
     ov_write(REG_COM7, COM7_RGB);   usleep(20000);   // absolute write, then settle
     ov_write(REG_CLKRC, 0x07);
-    ov_write(0x6B, 0x4A);
-    sleep(1);
-    xil_printf("More stuff\r\n");
+    ov_write(REG_DBLV, DBLV_X4);
+
+//    int i = 0;
+//    while (ov7670_default_regs[i].reg_num != 0xFF) {
+//    	ov_write(ov7670_default_regs[i].reg_num, ov7670_default_regs[i].value);
+//    	xil_printf("Wrote to register 0x%02x\r\n", ov7670_default_regs[i].reg_num);
+//    	usleep(10000);
+//    	i++;
+//    }
+
     ov_write(REG_COM10, 0x00);
-    ov_write(REG_RGB444, 0x00);
-    ov_write(REG_COM1, 0x00);
-    ov_write(REG_COM15, COM15_RGB565 | COM15_R00FF);
-    ov_write(REG_COM9, 0x38);
-    /* 	{ 0x4f, 0x80 },
-  	  	{ 0x50, 0x80 },
-  	  	{ 0x51, 0 },
-  	  	{ 0x52, 0x22 },
-  	  	{ 0x53, 0x5e },
-  	  	{ 0x54, 0x80 },
-  	  	{ 0x58, 0x9e } */
-//    ov_write(0x4F, 0x80); ov_write(0x50, 0x80); ov_write(0x51, 0x00);
-//    ov_write(0x22, 0x5e); ov_write(0x53, 0x80); ov_write(0x54, 0x9e);
-//    ov_write(0x4F, 0xB3); ov_write(0x50, 0xB3); ov_write(0x51, 0x00);
-//    ov_write(0x52, 0x3D); ov_write(0x53, 0xA7); ov_write(0x54, 0xE4);
-    ov_write(REG_CMATRIX_SIGN, 0x9E);
-    ov_write(REG_COM13, COM13_GAMMA | COM13_UVSAT);
+	ov_write(REG_RGB444, 0x00);
+	ov_write(REG_COM1, 0x00);
+	ov_write(REG_COM15, COM15_RGB565 | COM15_R00FF);
+
+	ov_write(0x4F, 0x80); ov_write(0x50, 0x80); ov_write(0x51, 0x00);
+	ov_write(0x52, 0x22); ov_write(0x53, 0x5E); ov_write(0x54, 0x80);
+	ov_write(0x58, 0x9E);
 
     ov_write(0xB0, 0x84);   // "magic" - one report says colors are wrong without it [121]
     ov_write(0x43, 0x0A); ov_write(0x44, 0xF0); ov_write(0x45, 0x34);
@@ -208,29 +192,13 @@ int OV7670_init(void) {
     ov_write(0x59, 0x88); ov_write(0x5A, 0x88); ov_write(0x5B, 0x44);
     ov_write(0x5C, 0x67); ov_write(0x5D, 0x49); ov_write(0x5E, 0x0E);
 
-//    xil_printf("5 second to get white paper..."); sleep(1);
-//	xil_printf(" 4..."); sleep(1);
-//	xil_printf(" 3..."); sleep(1);
-//	xil_printf(" 2..."); sleep(1);
-//	xil_printf(" 1..."); sleep(1);
-//
-//	// Freeze white balance
-//    u8 r, b, com8;
-//    ov_read_to(REG_RED,  &r);
-//    ov_read_to(REG_BLUE, &b);
-//    ov_read_to(REG_COM8, &com8);
-//    xil_printf("\r\nAWB settled: R=%02x B=%02x COM8=%02x\r\n", r, b, com8);
-//
-//    sleep(2);
-//    ov_write(REG_COM8, com8 & ~COM8_AWB);   // AWB off, AGC/AEC unchanged
-//    ov_write(REG_RED,  r);
-//    ov_write(REG_BLUE, b);
-//    xil_printf("Written to COM8, RED, and BLUE.\r\n");
+    ov_write(REG_GFIX, 0x00); ov_write(0x6A, 0x40);	// Gain stuff
+    ov_write(REG_COM13, 0xEF);
 
     for (int i = 0; i < 5; i++) {
 		sleep(5);
-//		phase_init ^= 0x00000001;
-//		Xil_Out32(CAM_BASE + 0x00, phase_init);
+//		swap_bytes ^= 0x00000001;
+//		Xil_Out32(CAM_BASE + 0x04, swap_bytes);
 		probe_pixels(300, 4);
     }
     while (1) {

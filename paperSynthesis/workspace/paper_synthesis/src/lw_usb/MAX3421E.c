@@ -292,7 +292,7 @@ void MAX3421E_init(void) {
 
 	xil_printf ("The following should be about 1 second ticks. If they are not, check your timer \r\n");
 	//Test timer to make sure it is plausible
-	for (int i = 0; i < 3; i++)
+	for (int i = 0; i < 1; i++)
 	{
 		u32 current = XTmrCtr_GetValue(&Usb_timer, 0);
 		while (XTmrCtr_GetValue(&Usb_timer, 0) - current < 100000000)
