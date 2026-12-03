@@ -76,23 +76,48 @@ module camera_controller_v1_0 #(
     );
 
     // Add user logic here
-    logic [17:0] addra; // Indexing 153600 vertically-merged pixels
-    logic [7:0] wr_data;
-    logic wea;
     
-    logic [17:0] addrb;
-    logic [7:0] rd_data;
+    logic [17:0] fb_addra;      // Indexing 153600 vertically-merged pixels
+    logic [8:0]  fb_wr_data;    // 9 bits per "pixeL"
+    logic        fb_wea;
     
+    logic [17:0] fb_addrb;
+    logic [8:0]  fb_rd_data;
+    
+    // Frame buffer for HDMI output
     blk_mem_gen_0 frame_buffer (
-        .addra(addra),
+        .addra(fb_addra),
         .clka(clk),
-        .dina(wr_data),
+        .dina(fb_wr_data),
         .ena(1'b1),
-        .wea(wea),
+        .wea(fb_wea),
 
-        .addrb(addrb),
+        .addrb(fb_addrb),
         .clkb(disp_pixel_clk),
-        .doutb(rd_data),
+        .doutb(fb_rd_data),
+        .enb(1'b1)
+    );
+    
+    logic [9:0]  tc_addra;      // Indexing 640 columns
+    logic [25:0] tc_wr_data;    // 26 bits of data per column, as specified below
+    logic        tc_wea;
+    
+    logic [9:0]  tc_addrb;
+    logic [25:0] tc_rd_data;
+    
+    // Store thresholded pixel counts per column, as well as a running sum of their positions
+    //  [25:17] - # of thresholded pixels in given column
+    //  [16:0] - sum of positions of thresholded pixels
+    blk_mem_gen_1 threshold_counts (
+        .addra(tc_addra),
+        .clka(clk),
+        .dina(tc_wr_data),
+        .ena(1'b1),
+        .wea(tc_wea),
+
+        .addrb(tc_addrb),
+        .clkb(s00_axi_aclk),
+        .doutb(tc_rd_data),
         .enb(1'b1)
     );
     
@@ -149,16 +174,24 @@ module camera_controller_v1_0 #(
     
     // ---- x/y counters and BRAM write ----
     logic [9:0] x, y;
-    logic       phase;     // 0: Y byte, 1: U/V byte
+    logic       phase;     // 0: RRRRR GGG;   1: GGG BBBBB
     
     // ---- Average two rows together ----
-    (* ram_style = "distributed" *) logic [7:0] linebuf [0:639];    // Store pixel data for one line to be averaged later (LUTRAM)
+    (* ram_style = "distributed" *) logic [8:0] linebuf [0:639];    // Store pixel data for one line to be averaged later (LUTRAM)
     // LUTRAM good for smaller buffers
-    logic [8:0] pair_sum;                                           // old pixel + new pixel
-    assign pair_sum = {1'b0, linebuf[x[9:0]]} + {1'b0, data_now};   //  ...
+    logic [5:0]  pixel_rg;                                          // Store 3 bits each of red and green
+    logic [8:0]  pixel_rgb;                                         // Red, green, and blue
+    assign pixel_rgb = {pixel_rg, data_now[4:2]};                   //  ...
+    
+    logic [11:0] pair_sum;                                          // old pixel + new pixel
+    assign pair_sum = {                                             //  ...
+        {1'b0, linebuf[x[9:0]][8:6]} + {1'b0, pixel_rgb[8:6]},      //  ... (red)
+        {1'b0, linebuf[x[9:0]][5:3]} + {1'b0, pixel_rgb[5:3]},      //  ... (green)
+        {1'b0, linebuf[x[9:0]][2:0]} + {1'b0, pixel_rgb[2:0]}       //  ... (blue)
+    };
     
     always_ff @(posedge clk) begin
-        wea <= 1'b0;
+        fb_wea <= 1'b0;
     
         if (vs_f) begin
             x <= '0; y <= '0; phase <= 1'b0;
@@ -172,18 +205,24 @@ module camera_controller_v1_0 #(
                 phase <= 1'b0;
             end else if (in_line && pclk_rise) begin
                 phase <= ~phase;    // Invert phase for next byte
-                if (!phase) begin   // Capture data if looking at Y byte
-                    if (hs_now && x < 10'd640 && y < 10'd480) begin // If (x,y) within active camera region
-                        if (!y[0]) begin
-                            linebuf[x] <= data_now;
+                if (hs_now && x < 10'd640 && y < 10'd480) begin     // If (x,y) within active camera region
+                    if (!y[0]) begin
+                        if (!phase)
+                            pixel_rg <= {data_now[7:5], data_now[2:0]}; // Get most significant 3 bits of red and green
+                        else
+                            linebuf[x] <= pixel_rgb;        // Store old pixel rgb in buffer
+                    end else begin
+                        if (!phase) begin
+                            pixel_rg <= {data_now[7:5], data_now[2:0]}; // Get most significant 3 bits of red and green
                         end else begin
-                            addra   <= ({9'd0, y[9:1]} << 9) + ({9'd0, y[9:1]} << 7) + {9'd0, x}; // 640*floor(y/2) + x
-                            wr_data <= pair_sum[9:1];   // Get 8 bits of luminance
-                            wea     <= 1'b1;            // Write to memory
+                            fb_addra   <= ({9'd0, y[9:1]} << 9) + ({9'd0, y[9:1]} << 7) + {9'd0, x}; // 640*floor(y/2) + x
+                            fb_wr_data <= {pair_sum[11:9], pair_sum[7:5], pair_sum[3:1]};    // Get averaged 3 bits each of rgb
+                            fb_wea     <= 1'b1;             // Write to memory
                         end
                     end
-                    x <= x + 1'b1;
                 end
+                if (!phase)
+                    x <= x + 1'b1;
             end
         end
     end
@@ -195,11 +234,11 @@ module camera_controller_v1_0 #(
         
         // y*640 + x = (y<<9) + (y<<7) + x
         if (in_range)
-            addrb = ({9'd0, disp_drawY[9:1]} << 9) + ({9'd0, disp_drawY[9:1]} << 7) + {9'd0, disp_drawX};
+            fb_addrb = ({9'd0, disp_drawY[9:1]} << 9) + ({9'd0, disp_drawY[9:1]} << 7) + {9'd0, disp_drawX};
         else
-            addrb = 18'b0;
+            fb_addrb = 18'b0;
         
-        disp_rgb = in_range_d ? {rd_data, rd_data, rd_data} : 24'h000000;
+        disp_rgb = in_range_d ? '{{5'b0, fb_rd_data[8:6]}, {5'b0, fb_rd_data[5:3]}, {5'b0, fb_rd_data[2:0]}} : 24'h000000;
     end
     
     // in_range_d accounts for 1 clock cycle of BRAM latency
