@@ -1,4 +1,4 @@
-12:51:07 **** Incremental Build of configuration Debug for project paper_synthesis ****
+14:14:56 **** Incremental Build of configuration Debug for project paper_synthesis ****
 make all 
 'Building file: ../src/OV7670.c'
 'Invoking: MicroBlaze gcc compiler'
@@ -17,5 +17,5 @@ mb-size paper_synthesis.elf  |tee "paper_synthesis.elf.size"
 'Finished building: paper_synthesis.elf.size'
 ' '
 
-12:51:12 Build Finished (took 5s.85ms)
+14:15:00 Build Finished (took 3s.697ms)
 

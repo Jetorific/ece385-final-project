@@ -183,8 +183,8 @@ module camera_controller_v1_0 #(
     logic in_line_q;
     always_ff @(posedge clk) in_line_q <= in_line;
     logic line_start, line_end;
-    assign line_start = in_line  & ~in_line_q;  // Helps to synchronize x coordinate and phase
-    assign line_end   = ~in_line &  in_line_q;  //  ...
+    assign line_start = ~in_line  & in_line_q;  // Helps to synchronize x coordinate and phase
+    assign line_end   = in_line &  ~in_line_q;  //  ...
     
     // ---- x/y counters and BRAM write ----
     logic [9:0] x, y;
@@ -202,7 +202,7 @@ module camera_controller_v1_0 #(
     logic [7:0] hi, lo;
     assign hi = data_now;   // Swap hi and lo if there are some weird ah colors
     assign lo = first_byte; //  ...
-    assign pixel_rgb = {hi[7:5], hi[2:0], lo[4:2]};
+    assign pixel_rgb = {hi[7:5], hi[1:0], lo[7:7], lo[4:2]}; // TEMPORARILY CUTTING TOP BIT OF GREEN OFF
     assign full_pixel_rgb = {hi[7:0], lo[7:6], lo[4:0]};
     
     logic [11:0] pair_sum;                                          // old pixel + new pixel
@@ -213,20 +213,25 @@ module camera_controller_v1_0 #(
     };
     assign average_rgb = {pair_sum[11:9], pair_sum[7:5], pair_sum[3:1]}; // Get averaged 3 bits each of rgb
     
+    logic [5:0] rg_sum, rb_sum, gb_sum;
+    
     logic pixel_masked;
     always_comb begin
+        rg_sum = full_pixel_rgb[14:10] + full_pixel_rgb[9:5];
+        rb_sum = full_pixel_rgb[14:10] + full_pixel_rgb[4:0];
+        gb_sum = full_pixel_rgb[9:5] + full_pixel_rgb[4:0];
         case (channel)
             2'h0: begin   // Mask red
-                pixel_masked = (full_pixel_rgb[14:10] > threshold && full_pixel_rgb[9:5] < threshold && full_pixel_rgb[4:0] < threshold);
-                channel_rgb = 9'b111000000;
+                pixel_masked = {full_pixel_rgb[14:10], 1'b0} > gb_sum ? ({full_pixel_rgb[14:10], 1'b0} - gb_sum > threshold) : 1'b0;
+                channel_rgb = 9'b111111111;
             end
             2'h1: begin   // Mask green
-                pixel_masked = (full_pixel_rgb[14:10] > threshold && full_pixel_rgb[9:5] < threshold && full_pixel_rgb[4:0] < threshold);
-                channel_rgb = 9'b000111000;
+                pixel_masked = {full_pixel_rgb[9:5], 1'b0} > rb_sum ? ({full_pixel_rgb[9:5], 1'b0} - rb_sum > threshold) : 1'b0;
+                channel_rgb = 9'b111111111;
             end
             2'h2: begin   // Mask blue
-                pixel_masked = (full_pixel_rgb[14:10] > threshold && full_pixel_rgb[9:5] < threshold && full_pixel_rgb[4:0] < threshold);
-                channel_rgb = 9'b000000111;
+                pixel_masked = {full_pixel_rgb[4:0], 1'b0} > rg_sum ? ({full_pixel_rgb[4:0], 1'b0} - rg_sum > threshold) : 1'b0;
+                channel_rgb = 9'b111111111;
             end
             2'h3: begin   // Mask black
                 pixel_masked = (full_pixel_rgb[14:10] < threshold && full_pixel_rgb[9:5] < threshold && full_pixel_rgb[4:0] < threshold);
