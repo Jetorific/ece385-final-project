@@ -2,7 +2,7 @@
   "schema": "xilinx.com:schema:json_instance:1.0",
   "ip_inst": {
     "xci_name": "mb_block_lmb_bram_0",
-    "cell_name": "lmb_bram",
+    "cell_name": "microblaze_0_local_memory/lmb_bram",
     "component_reference": "xilinx.com:ip:blk_mem_gen:8.4",
     "ip_revision": "5",
     "gen_directory": "../../../../../../paperSynthesis.gen/sources_1/bd/mb_block/ip/mb_block_lmb_bram_0",
