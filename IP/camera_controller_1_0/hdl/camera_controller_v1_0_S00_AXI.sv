@@ -7,7 +7,7 @@ module camera_controller_v1_0_S00_AXI #(
     // Do not modify the parameters beyond this line
 
     parameter int C_S_AXI_DATA_WIDTH = 32,
-    parameter int C_S_AXI_ADDR_WIDTH = 6
+    parameter int C_S_AXI_ADDR_WIDTH = 10   // Need 640 columns + 16 slave registers
 )(
     // Users to add ports here
     output logic [7:0]                          threshold,
@@ -102,8 +102,11 @@ module camera_controller_v1_0_S00_AXI #(
     always_ff @(posedge S_AXI_ACLK) begin
         if (!S_AXI_ARESETN)
             axi_awaddr <= '0;
+            bram_addr <= '0;
         else if (!axi_awready && S_AXI_AWVALID && S_AXI_WVALID && aw_en)
             axi_awaddr <= S_AXI_AWADDR;
+            if (wr_idx >= NUM_REGS && wr_idx < NUM_REGS + 640)  // BRAM address range
+                bram_addr <= wr_idx;
     end
 
     // axi_wready
@@ -124,9 +127,12 @@ module camera_controller_v1_0_S00_AXI #(
             for (int i = 0; i < NUM_REGS; i++)
                 slv_reg[i] <= '0;
         end else if (slv_reg_wren) begin
-            for (int b = 0; b < C_S_AXI_DATA_WIDTH/8; b++)
-                if (S_AXI_WSTRB[b])
-                    slv_reg[wr_idx][b*8 +: 8] <= S_AXI_WDATA[b*8 +: 8];
+            if (wr_idx < NUM_REGS) begin
+                for (int b = 0; b < C_S_AXI_DATA_WIDTH/8; b++)
+                    if (S_AXI_WSTRB[b])
+                        slv_reg[wr_idx][b*8 +: 8] <= S_AXI_WDATA[b*8 +: 8];
+            end
+            // We do not write to BRAM
         end
     end
 
@@ -138,7 +144,10 @@ module camera_controller_v1_0_S00_AXI #(
         end else begin
             if (axi_awready && S_AXI_AWVALID && !axi_bvalid && axi_wready && S_AXI_WVALID) begin
                 axi_bvalid <= 1'b1;
-                axi_bresp  <= 2'b00;        // OKAY
+                if (wr_idx < NUM_REGS)
+                    axi_bresp  <= 2'b00;        // OKAY
+                else
+                    axi_bresp  <= 2'b10;        // Subordinate error; writing out of bounds
             end else if (S_AXI_BREADY && axi_bvalid) begin
                 axi_bvalid <= 1'b0;
             end
@@ -153,30 +162,52 @@ module camera_controller_v1_0_S00_AXI #(
         end else if (!axi_arready && S_AXI_ARVALID) begin
             axi_arready <= 1'b1;
             axi_araddr  <= S_AXI_ARADDR;
+            if (rd_idx >= NUM_REGS && rd_idx < NUM_REGS + 640)  // Reading from BRAM
+                bram_addr <= rd_idx;
         end else begin
             axi_arready <= 1'b0;
         end
     end
 
+    enum logic [1:0] {RVALID_NO, RVALID_FETCH, RVALID_YES} rvalid_state;
     // Read data valid
     always_ff @(posedge S_AXI_ACLK) begin
         if (!S_AXI_ARESETN) begin
             axi_rvalid <= 1'b0;
+            rvalid_state <= RVALID_NO;
             axi_rresp  <= 2'b00;
         end else if (axi_arready && S_AXI_ARVALID && !axi_rvalid) begin
-            axi_rvalid <= 1'b1;
-            axi_rresp  <= 2'b00;            // OKAY
+            if (rd_idx < NUM_REGS)              // Reading from registers
+                axi_rvalid <= 1'b1;             // Go straight to valid, no fetch required
+                rvalid_state <= RVALID_YES;     //  ...
+                axi_rresp  <= 2'b00;            // OKAY
+            else
+                rvalid_state <= RVALID_FETCH;   // Fetching from BRAM
+        end else if (rvalid_state == RVALID_FETCH) begin
+            axi_rvalid <= 1'b1;                 // Valid data is available
+            rvalid_state <= RVALID_YES;         //  ...
+            if (rd_idx >= NUM_REGS && rd_idx < NUM_REGS + 640)
+                axi_rresp  <= 2'b00;            // OKAY
+            else 
+                axi_rresp  <= 2'b10;            // Subordinate error; reading out of bounds
         end else if (axi_rvalid && S_AXI_RREADY) begin
-            axi_rvalid <= 1'b0;
+            axi_rvalid <= 1'b0;                 // Valid data has been accepted, deassert rvalid
+            rvalid_state <= RVALID_NO;          // Reset the state
         end
     end
 
     // Read mux. To return a hardware status value for a register, replace
     // that register's entry here (see the note below).
-    assign slv_reg_rden = axi_arready & S_AXI_ARVALID & ~axi_rvalid;
+    assign slv_reg_rden = (rd_idx < NUM_REGS) ? (axi_arready & S_AXI_ARVALID & ~axi_rvalid) : (rvalid_state == RVALID_FETCH);
 
     always_comb begin
-        reg_data_out = slv_reg[rd_idx];
+        if (rd_idx < NUM_REGS) begin
+            reg_data_out = slv_reg[rd_idx];     // Return the value of the register
+        end else if (rd_idx >= NUM_REGS && rd_idx < NUM_REGS + 640) begin
+            reg_data_out = {6'b0, bram_data};   // Return the value from BRAM
+        end else begin
+            reg_data_out = '0;                  // Return 0 otherwise
+        end
     end
 
     always_ff @(posedge S_AXI_ACLK) begin
@@ -187,6 +218,8 @@ module camera_controller_v1_0_S00_AXI #(
     end
 
     // Add user logic here
+
+    // Pass status information up to the camera controller
     always_comb begin
         // xxxxxxxx xxxxxxxx xxxxxxxO TTTTTTTT
         threshold       = slv_reg[0][7:0];
