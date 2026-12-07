@@ -13,9 +13,9 @@
 #include "xparameters.h"
 #include <xgpio.h>
 
-#define OSC_BASE XPAR_OSCILLATOR_BANK_0_S00_AXI_BASEADDR
-
 extern HID_DEVICE hid_device;
+extern BYTE usb_error;				// set in transfer.c when USB_STATE_ERROR is entered
+extern BYTE last_usb_task_state;	// state the error happened in
 
 //static XGpio Gpio_hex;
 static XGpio Gpio_midi;
@@ -175,7 +175,7 @@ int main() {
 		} else if (GetUsbTaskState() == USB_STATE_ERROR) {
 			if (!errorflag) {
 				errorflag = 1;
-				xil_printf("USB Error State\r\n");
+				xil_printf("USB Error State: err=0x%x last_state=0x%x\r\n", usb_error, last_usb_task_state);
 				//print out string descriptor here
 			}
 		} else //not in USB running state
