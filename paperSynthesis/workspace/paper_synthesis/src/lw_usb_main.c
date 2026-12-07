@@ -13,6 +13,8 @@
 #include "xparameters.h"
 #include <xgpio.h>
 
+#define OSC_BASE XPAR_OSCILLATOR_BANK_0_S00_AXI_BASEADDR
+
 extern HID_DEVICE hid_device;
 extern BYTE usb_error;				// set in transfer.c when USB_STATE_ERROR is entered
 extern BYTE last_usb_task_state;	// state the error happened in
@@ -150,7 +152,7 @@ int main() {
 			}
 
 			else if (device == 4) {
-				rcode = MIDIPoll(&MIDIbuf, sizeof(MIDIbuf), &len);
+				rcode = MIDIPoll(MIDIbuf, sizeof(MIDIbuf), &len);
 				if (rcode == hrNAK) {continue;}
 				if (rcode) {
 				    xil_printf("MIDI poll error: %x\r\n", rcode);
