@@ -181,15 +181,17 @@ module camera_controller_v1_0_S00_AXI #(
                 axi_rvalid <= 1'b1;             // Go straight to valid, no fetch required
                 rvalid_state <= RVALID_YES;     //  ...
                 axi_rresp  <= 2'b00;            // OKAY
-            else
+            else if (rd_idx < NUM_REGS + 640)
                 rvalid_state <= RVALID_FETCH;   // Fetching from BRAM
+            else begin
+                axi_rvalid <= 1'b1;
+                rvalid_state <= RVALID_YES;
+                axi_rresp  <= 2'b10;            // Subordinate error; reading out of bounds
+            end
         end else if (rvalid_state == RVALID_FETCH) begin
             axi_rvalid <= 1'b1;                 // Valid data is available
             rvalid_state <= RVALID_YES;         //  ...
-            if (rd_idx >= NUM_REGS && rd_idx < NUM_REGS + 640)
-                axi_rresp  <= 2'b00;            // OKAY
-            else 
-                axi_rresp  <= 2'b10;            // Subordinate error; reading out of bounds
+            axi_rresp  <= 2'b00;                // OKAY
         end else if (axi_rvalid && S_AXI_RREADY) begin
             axi_rvalid <= 1'b0;                 // Valid data has been accepted, deassert rvalid
             rvalid_state <= RVALID_NO;          // Reset the state
