@@ -6,7 +6,7 @@
 <Project Version="7" Minor="61" Path="x:/xilinx/vivadoprojects/final-project/papersynthesis/papersynthesis.tmp/camera_controller_v1_0_project/camera_controller_v1_0_project.xpr">
   <DefaultLaunch Dir="$PRUNDIR"/>
   <Configuration>
-    <Option Name="Id" Val="141cd3b9713e4aab9e8494737e5abff4"/>
+    <Option Name="Id" Val="935e8afc13034df18d4a702cdfa76e6a"/>
     <Option Name="Part" Val="xc7s50csga324-1"/>
     <Option Name="CompiledLibDir" Val="$PCACHEDIR/compile_simlib"/>
     <Option Name="CompiledLibDirXSim" Val=""/>
@@ -46,6 +46,7 @@
     <Option Name="ActiveSimSet" Val="sim_1"/>
     <Option Name="DefaultLib" Val="xil_defaultlib"/>
     <Option Name="ProjectType" Val="Default"/>
+    <Option Name="IPRepoPath" Val="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/oscillator_bank_1_0"/>
     <Option Name="IPRepoPath" Val="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/camera_controller_1_0"/>
     <Option Name="IPRepoPath" Val="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/RD_hdmi_ip2020"/>
     <Option Name="IPRepoPath" Val="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/RD_hdmi_ip2020/hdmi_tx_1.0"/>

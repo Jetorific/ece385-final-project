@@ -192,7 +192,12 @@ module paper_synth_top(
         .disp_drawX(drawX),
         .disp_drawY(drawY),
         .disp_pixel_clk(clk_25MHz),
-        .disp_rgb(cam_rgb)
+        .disp_rgb(cam_rgb),
+        
+        .sw(sw_i),
+        .req_toggle(req_toggle),
+        .ack_toggle(ack_toggle),
+        .audio_hold(audio_hold)
     );
     
     IOBUF scl_iobuf (.I(cam_scl), .O(cam_scl_i), .T(cam_scl_t), .IO(S_CAM_SCL));
@@ -211,19 +216,19 @@ module paper_synth_top(
     
     // Oscillator bank receives MIDI data and performs wavetable synthesis
     //  Note: Will be moved to separate IP later
-    oscillator_bank #(
-        .NUM_OSCILLATORS(16)
-    ) osc_bank (
-        .Clk(sys_clk_100),
-        .reset(sys_reset_ah),
-        .sw(sw_i),
-        .midi_data(midi_data),
-        .midi_valid(midi_valid),
-        .req_toggle(req_toggle),
+//    oscillator_bank #(
+//        .NUM_OSCILLATORS(16)
+//    ) osc_bank (
+//        .Clk(sys_clk_100),
+//        .reset(sys_reset_ah),
+//        .sw(sw_i),
+//        .midi_data(midi_data),
+//        .midi_valid(midi_valid),
+//        .req_toggle(req_toggle),
         
-        .audio_hold(audio_hold),
-        .ack_toggle(ack_toggle)
-    );
+//        .audio_hold(audio_hold),
+//        .ack_toggle(ack_toggle)
+//    );
     
     assign ch0 = {{2{audio_hold[15]}}, audio_hold, 14'b0};
     assign ch1 = ch0;

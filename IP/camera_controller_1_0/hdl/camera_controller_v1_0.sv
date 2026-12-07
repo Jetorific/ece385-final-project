@@ -47,16 +47,15 @@ module camera_controller_v1_0 #(
     output logic                                   s00_axi_rvalid,
     input  logic                                   s00_axi_rready
 );
-    logic [4:0] threshold;
-    logic [1:0] channel;
+    logic [7:0] threshold;
     logic       overlay_mask;
     
     logic [17:0] fb_addra;      // Indexing 153600 vertically-merged pixels
-    logic [8:0]  fb_wr_data;    // 9 bits per "pixeL"
+    logic [7:0]  fb_wr_data;    // 9 bits per "pixeL"
     logic        fb_wea;
     
     logic [17:0] fb_addrb;
-    logic [8:0]  fb_rd_data;
+    logic [7:0]  fb_rd_data;
     
     // Frame buffer for HDMI output
     blk_mem_gen_0 frame_buffer (
@@ -104,7 +103,6 @@ module camera_controller_v1_0 #(
         .C_S_AXI_ADDR_WIDTH(C_S00_AXI_ADDR_WIDTH)
     ) camera_controller_v1_0_S00_AXI_inst (
         .threshold(threshold),
-        .channel(channel),
         .overlay_mask(overlay_mask),
         
         .bram_addr(tc_addrb),
@@ -183,65 +181,29 @@ module camera_controller_v1_0 #(
     logic in_line_q;
     always_ff @(posedge clk) in_line_q <= in_line;
     logic line_start, line_end;
-    assign line_start = ~in_line  & in_line_q;  // Helps to synchronize x coordinate and phase
-    assign line_end   = in_line &  ~in_line_q;  //  ...
+    assign line_start = in_line  & ~in_line_q;  // Helps to synchronize x coordinate and phase
+    assign line_end   = ~in_line &  in_line_q;  //  ...
     
     // ---- x/y counters and BRAM write ----
     logic [9:0] x, y;
-    logic       phase;     // 0: RRRRR GGG;   1: GGG BBBBB
+    logic       phase;     // 0: Y;   1: U/V
     
     // ---- Average two rows together ----
-    (* ram_style = "distributed" *) logic [8:0] linebuf [0:639];    // Store pixel data for one line to be averaged later (LUTRAM)
+    (* ram_style = "distributed" *) logic [7:0] linebuf [0:639];    // Store pixel data for one line to be averaged later (LUTRAM)
     // LUTRAM good for smaller buffers
     
-    logic [8:0] pixel_rgb;
-    logic [14:0] full_pixel_rgb;
-    logic [8:0] channel_rgb;
-    logic [8:0] average_rgb;
-    logic [7:0] first_byte;
-    logic [7:0] hi, lo;
-    assign hi = data_now;   // Swap hi and lo if there are some weird ah colors
-    assign lo = first_byte; //  ...
-    assign pixel_rgb = {hi[7:5], hi[1:0], lo[7:7], lo[4:2]}; // TEMPORARILY CUTTING TOP BIT OF GREEN OFF
-    assign full_pixel_rgb = {hi[7:0], lo[7:6], lo[4:0]};
     
-    logic [11:0] pair_sum;                                          // old pixel + new pixel
-    assign pair_sum = {                                             //  ...
-        {1'b0, linebuf[x[9:0]][8:6]} + {1'b0, pixel_rgb[8:6]},      //  ... (red)
-        {1'b0, linebuf[x[9:0]][5:3]} + {1'b0, pixel_rgb[5:3]},      //  ... (green)
-        {1'b0, linebuf[x[9:0]][2:0]} + {1'b0, pixel_rgb[2:0]}       //  ... (blue)
-    };
-    assign average_rgb = {pair_sum[11:9], pair_sum[7:5], pair_sum[3:1]}; // Get averaged 3 bits each of rgb
+    logic [7:0] luminance;              // Luminance of current pixel
     
-    logic [5:0] rg_sum, rb_sum, gb_sum;
+    logic [8:0] average_luminance;      // Average luminance from vertically merged pixels
+    assign average_luminance = {({1'b0, linebuf[x[9:0]]} + {1'b0, luminance}) >> 1};
     
     logic pixel_masked;
-    always_comb begin
-        rg_sum = full_pixel_rgb[14:10] + full_pixel_rgb[9:5];
-        rb_sum = full_pixel_rgb[14:10] + full_pixel_rgb[4:0];
-        gb_sum = full_pixel_rgb[9:5] + full_pixel_rgb[4:0];
-        case (channel)
-            2'h0: begin   // Mask red
-                pixel_masked = {full_pixel_rgb[14:10], 1'b0} > gb_sum ? ({full_pixel_rgb[14:10], 1'b0} - gb_sum > threshold) : 1'b0;
-                channel_rgb = 9'b111111111;
-            end
-            2'h1: begin   // Mask green
-                pixel_masked = {full_pixel_rgb[9:5], 1'b0} > rb_sum ? ({full_pixel_rgb[9:5], 1'b0} - rb_sum > threshold) : 1'b0;
-                channel_rgb = 9'b111111111;
-            end
-            2'h2: begin   // Mask blue
-                pixel_masked = {full_pixel_rgb[4:0], 1'b0} > rg_sum ? ({full_pixel_rgb[4:0], 1'b0} - rg_sum > threshold) : 1'b0;
-                channel_rgb = 9'b111111111;
-            end
-            2'h3: begin   // Mask black
-                pixel_masked = (full_pixel_rgb[14:10] < threshold && full_pixel_rgb[9:5] < threshold && full_pixel_rgb[4:0] < threshold);
-                channel_rgb = 9'b111111111;
-            end
-        endcase
-    end
+    assign pixel_masked = luminance < threshold;
     
     logic [25:0] threshold_count;   // Temporarily store a columns existing threshold count
-    assign tc_addra = x < 10'd640 ? x : 10'd639;
+    logic [9:0] tc_wr_addr;
+    assign tc_addra = tc_wea ? tc_wr_addr : x;
     
     always_ff @(posedge clk) begin
         fb_wea <= 1'b0;
@@ -254,17 +216,15 @@ module camera_controller_v1_0 #(
                 if (y < 10'd1000) y <= y + 1'b1;
                 x     <= '0;
                 phase <= 1'b0;
-            end else if (line_start) begin
-                x     <= '0;
-                phase <= 1'b0;
-            end else if (in_line && pclk_rise) begin
+            end else if (hs_now && pclk_rise) begin
                 phase <= ~phase;    // Invert phase for next byte
                 if (hs_now && x < 10'd640 && y < 10'd480) begin     // If (x,y) within active camera region
-                    // Threshold counts
+                    // Threshold count shenanigans
                     if (!phase) begin
                         // Grab existing threshold count based on x
                         threshold_count <= (y == 10'd0) ? 26'b0 : tc_rda_data;
                     end else begin
+                        tc_wr_addr <= x;
                         tc_wra_data <= {threshold_count[25:17] + {8'b0, pixel_masked}, threshold_count[16:0] + (pixel_masked ? {7'b0, y} : 17'b0)};
                         tc_wea <= 1'b1;
                     end
@@ -272,15 +232,15 @@ module camera_controller_v1_0 #(
                     // Frame buffer shenanigans
                     if (!y[0]) begin
                         if (!phase)
-                            first_byte <= data_now;
+                            luminance <= data_now;
                         else
-                            linebuf[x] <= pixel_rgb;        // Store old pixel rgb in buffer
+                            linebuf[x] <= luminance;        // Store old pixel rgb in buffer
                     end else begin
                         if (!phase) begin
-                            first_byte <= data_now;
+                            luminance <= data_now;
                         end else begin
                             fb_addra   <= ({9'd0, y[9:1]} << 9) + ({9'd0, y[9:1]} << 7) + {9'd0, x}; // 640*floor(y/2) + x
-                            fb_wr_data <= (overlay_mask && pixel_masked) ? channel_rgb : average_rgb; 
+                            fb_wr_data <= (overlay_mask && pixel_masked) ? 8'hFF : average_luminance; 
                             fb_wea     <= 1'b1;             // Write to memory
                         end
                     end
@@ -291,11 +251,6 @@ module camera_controller_v1_0 #(
             end
         end
     end
-    
-    // Turn 3 bit color into 8 bit color
-    function automatic logic [7:0] expand3(input logic [2:0] c);
-        return {c, c, c[2:1]};
-    endfunction
     
     // Read camera data from BRAM
     logic in_range, in_range_d;
@@ -308,7 +263,7 @@ module camera_controller_v1_0 #(
         else
             fb_addrb = 18'b0;
         
-        disp_rgb = in_range_d ? {expand3(fb_rd_data[8:6]), expand3(fb_rd_data[5:3]), expand3(fb_rd_data[2:0])} : 24'h000000;
+        disp_rgb = in_range_d ? {3{fb_rd_data[7:0]}} : 24'h000000;
     end
     
     // in_range_d accounts for 1 clock cycle of BRAM latency

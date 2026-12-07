@@ -11,7 +11,6 @@ module camera_controller_v1_0_S00_AXI #(
 )(
     // Users to add ports here
     output logic [4:0]                          threshold,
-    output logic [1:0]                          channel,
     output logic                                overlay_mask,
     
     output logic [9:0]                          bram_addr,
@@ -189,10 +188,9 @@ module camera_controller_v1_0_S00_AXI #(
 
     // Add user logic here
     always_comb begin
-        // xxxxxxxx xxxxxxxx xxx0xxCC xxxTTTTT
-        threshold = slv_reg[0][4:0];
-        overlay_mask = slv_reg[0][12];
-        channel = slv_reg[0][9:8];
+        // xxxxxxxx xxxxxxxx xxxxxxxO TTTTTTTT
+        threshold       = slv_reg[0][7:0];
+        overlay_mask    = slv_reg[0][8];
     end
 
     // User logic ends

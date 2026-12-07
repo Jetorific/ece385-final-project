@@ -13,6 +13,8 @@
 #include "xparameters.h"
 #include <xgpio.h>
 
+#define OSC_BASE XPAR_OSCILLATOR_BANK_0_S00_AXI_BASEADDR
+
 extern HID_DEVICE hid_device;
 
 //static XGpio Gpio_hex;
@@ -65,6 +67,8 @@ BYTE GetDriverandReport() {
 
 void printMIDI (u32 data)
 {
+	Xil_Out32(OSC_BASE + 0x00, status);
+	// Keeping legacy GPIO at the moment for testing
 	XGpio_DiscreteWrite (&Gpio_midi, 1, data);
 	midi_toggle ^= 0x00000001;
 	XGpio_DiscreteWrite(&Gpio_midi, 2, midi_toggle);

@@ -111,9 +111,9 @@ int OV7670_init(void) {
     int st = XIic_DynInit(IIC_BASE);
     xil_printf("IIC init: %d (0 = success)\r\n", st);
 
-    // xxxxxxxx xxxxxxxx xxxxOCCC xxxTTTTT
+    // xxxxxxxx xxxxxxxx xxxxxxxO TTTTTTTT
     // overlay, red channel, 15 threshold
-    u32 status = 0x00000005;
+    u32 status = 0x00000015;
     Xil_Out32(CAM_BASE + 0x00, status);
 
     cfg("COM7: soft reset, restores all registers to defaults", REG_COM7, COM7_RESET, 0x00);
@@ -151,7 +151,7 @@ int OV7670_init(void) {
     return 1;
 #endif
 
-    ov_write(REG_COM7, COM7_RGB);   usleep(20000);   // absolute write, then settle
+    ov_write(REG_COM7, COM7_FMT_VGA | COM7_YUV);   usleep(20000);   // absolute write, then settle
     ov_write(REG_CLKRC, 0x07);
     ov_write(REG_DBLV, DBLV_X4);
 
@@ -166,7 +166,10 @@ int OV7670_init(void) {
     ov_write(REG_COM10, 0x00);
 	ov_write(REG_RGB444, 0x00);
 	ov_write(REG_COM1, 0x00);
-	ov_write(REG_COM15, COM15_RGB565 | COM15_R00FF);
+
+	ov_write(REG_COM15, COM15_R00FF);
+	ov_write(REG_TSLB, 0x04);
+
 
 	ov_write(0x4F, 0x80); ov_write(0x50, 0x80); ov_write(0x51, 0x00);
 	ov_write(0x52, 0x22); ov_write(0x53, 0x5E); ov_write(0x54, 0x80);
@@ -179,7 +182,7 @@ int OV7670_init(void) {
     ov_write(0x5C, 0x67); ov_write(0x5D, 0x49); ov_write(0x5E, 0x0E);
 
     ov_write(REG_GFIX, 0x00); ov_write(0x6A, 0x40);	// Gain stuff
-    ov_write(REG_COM13, 0xEF);
+    ov_write(REG_COM13, COM13_GAMMA | COM13_UVSAT);
 
     xil_printf("OV7670 configured.\r\n");
     return 1;
