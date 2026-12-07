@@ -111,9 +111,12 @@ int OV7670_init(void) {
     int st = XIic_DynInit(IIC_BASE);
     xil_printf("IIC init: %d (0 = success)\r\n", st);
 
+    u8 OVERLAY = 1;			// Do overlay: 0 or 1
+    u8 THRESHOLD = 0x86;	// Pixels less than this value are masked
+
     // xxxxxxxx xxxxxxxx xxxxxxxO TTTTTTTT
     // overlay, red channel, 15 threshold
-    u32 status = 0x00000015;
+    u32 status = ((u32)OVERLAY << 8) | THRESHOLD;
     Xil_Out32(CAM_BASE + 0x00, status);
 
     cfg("COM7: soft reset, restores all registers to defaults", REG_COM7, COM7_RESET, 0x00);

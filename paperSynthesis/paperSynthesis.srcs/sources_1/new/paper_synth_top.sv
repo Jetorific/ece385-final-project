@@ -230,7 +230,7 @@ module paper_synth_top(
 //        .ack_toggle(ack_toggle)
 //    );
     
-    assign ch0 = {{2{audio_hold[15]}}, audio_hold, 14'b0};
+    assign ch0 = {{1{audio_hold[15]}}, audio_hold, 15'b0};
     assign ch1 = ch0;
     
     // Audio interface receives audio data and transmits it to P5102A DAC via IIS

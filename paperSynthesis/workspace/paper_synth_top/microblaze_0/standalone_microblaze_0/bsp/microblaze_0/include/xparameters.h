@@ -709,6 +709,17 @@
 
 /******************************************************************/
 
+/* Definitions for driver OSCILLATOR_BANK */
+#define XPAR_OSCILLATOR_BANK_NUM_INSTANCES 1
+
+/* Definitions for peripheral OSCILLATOR_BANK_0 */
+#define XPAR_OSCILLATOR_BANK_0_DEVICE_ID 0
+#define XPAR_OSCILLATOR_BANK_0_S00_AXI_BASEADDR 0x44A20000
+#define XPAR_OSCILLATOR_BANK_0_S00_AXI_HIGHADDR 0x44A2FFFF
+
+
+/******************************************************************/
+
 /* Definitions for driver SPI */
 #define XPAR_XSPI_NUM_INSTANCES 1U
 

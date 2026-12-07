@@ -67,7 +67,7 @@ BYTE GetDriverandReport() {
 
 void printMIDI (u32 data)
 {
-	Xil_Out32(OSC_BASE + 0x00, status);
+	Xil_Out32(OSC_BASE + 0x00, data);
 	// Keeping legacy GPIO at the moment for testing
 	XGpio_DiscreteWrite (&Gpio_midi, 1, data);
 	midi_toggle ^= 0x00000001;
