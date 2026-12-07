@@ -1787,7 +1787,12 @@
         "vlnv": "xilinx.com:user:oscillator_bank:1.0",
         "xci_name": "mb_block_oscillator_bank_0_0",
         "xci_path": "ip\\mb_block_oscillator_bank_0_0\\mb_block_oscillator_bank_0_0.xci",
-        "inst_hier_path": "oscillator_bank_0"
+        "inst_hier_path": "oscillator_bank_0",
+        "parameters": {
+          "NUM_OSCILLATORS": {
+            "value": "32"
+          }
+        }
       }
     },
     "interface_nets": {

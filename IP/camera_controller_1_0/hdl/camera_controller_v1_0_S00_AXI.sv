@@ -10,7 +10,7 @@ module camera_controller_v1_0_S00_AXI #(
     parameter int C_S_AXI_ADDR_WIDTH = 6
 )(
     // Users to add ports here
-    output logic [4:0]                          threshold,
+    output logic [7:0]                          threshold,
     output logic                                overlay_mask,
     
     output logic [9:0]                          bram_addr,
