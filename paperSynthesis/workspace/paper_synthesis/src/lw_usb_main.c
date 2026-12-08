@@ -12,6 +12,8 @@
 
 #include "xparameters.h"
 #include <xgpio.h>
+#include <xuartlite.h>
+#include "xintc.h"
 
 #define OSC_BASE XPAR_OSCILLATOR_BANK_0_S00_AXI_BASEADDR
 
@@ -25,6 +27,16 @@ static u32 midi_toggle = 0; // Toggled whenever MIDI data is sent so the top lev
 
 static BYTE addr = 1; 				//hard-wired USB address
 const char* const devclasses[] = { " Uninitialized", " HID Keyboard", " HID Mouse", " Mass storage", "MIDI Device" };
+
+#define UART_BYTE_NUM 1
+static XUartLite Uart;
+static XIntc Intc;
+static volatile int msg_ready = 0;
+static u8 rx_buf[UART_BYTE_NUM];
+
+void RecvHandler(void *ref, unsigned int bytes) {
+    msg_ready = 1;
+}
 
 BYTE GetDriverandReport() {
 	BYTE i;
@@ -86,6 +98,23 @@ int main() {
 
     XGpio_Initialize(&Gpio_midi, XPAR_GPIO_MIDI_DEVICE_ID);
 
+    // UART initialization (for debugging)
+    XUartLite_Initialize(&Uart, XPAR_UARTLITE_0_DEVICE_ID);
+	XIntc_Initialize(&Intc, XPAR_INTC_0_DEVICE_ID);
+	XIntc_Connect(&Intc, XPAR_INTC_0_UARTLITE_0_VEC_ID,
+				  (XInterruptHandler)XUartLite_InterruptHandler, &Uart);
+	XIntc_Start(&Intc, XIN_REAL_MODE);
+	XIntc_Enable(&Intc, XPAR_INTC_0_UARTLITE_0_VEC_ID);
+
+	XUartLite_SetRecvHandler(&Uart, RecvHandler, &Uart);
+	XUartLite_EnableInterrupt(&Uart);
+	Xil_ExceptionInit();
+	Xil_ExceptionRegisterHandler(XIL_EXCEPTION_ID_INT,
+		(Xil_ExceptionHandler)XIntc_InterruptHandler, &Intc);
+	Xil_ExceptionEnable();
+
+	XUartLite_Recv(&Uart, rx_buf, UART_BYTE_NUM);
+
    	BYTE rcode;
 	BOOT_MOUSE_REPORT buf;		//USB mouse report
 	BOOT_KBD_REPORT kbdbuf;
@@ -106,6 +135,13 @@ int main() {
 	while (1) {
 		//A tick here means one loop through the USB main handler
 //		xil_printf(".");
+		if (msg_ready) {
+			msg_ready = 0;
+			xil_printf("%s\r\n", rx_buf);
+			waveform_snapshot(); // Print out the waveform snapshot for each MIDI message received
+
+			XUartLite_Recv(&Uart, rx_buf, UART_BYTE_NUM);   // re-arm
+		}
 
 		MAX3421E_Task();
 		USB_Task();
@@ -172,8 +208,6 @@ int main() {
 					// velocity, note, status, idk (MS to LS)
 					memcpy(&midi_data, &MIDIbuf[i], 4);
 					printMIDI(midi_data);
-					
-					waveform_snapshot(); // Print out the waveform snapshot for each MIDI message received
 				};
 			}
 		} else if (GetUsbTaskState() == USB_STATE_ERROR) {

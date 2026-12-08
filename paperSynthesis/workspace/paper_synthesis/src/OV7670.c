@@ -22,14 +22,15 @@ void waveform_snapshot(void) {
             xil_printf("%03d \t%08x \t%d \t%d\r\n", i, val, num_pixels, avg_pos);
         } else {
             avg_pos = 0;
-            if (!last_col_zeroes) {
+            if (i == NUM_COLS - 1) {
+            	xil_printf("%03d \t%08x \t%d \t%d\r\n", i, val, num_pixels, avg_pos);
+            } else if (!last_col_zeroes) {
                 xil_printf("%03d \t%08x \t%d \t%d\r\n    \t ...\r\n", i, val, num_pixels, avg_pos);
             }
             last_col_zeroes = 1;
         }
-
-        
     }
+    xil_printf("Waveform captured.\r\n");
 }
 
 int OV7670_init(void) {
