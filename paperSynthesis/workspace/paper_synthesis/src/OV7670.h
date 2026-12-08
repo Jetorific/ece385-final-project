@@ -24,7 +24,9 @@
 #define CAM_BRAM		0x400   // Byte offset to BRAM
 #define CAM_FRAME_C		0x004	// Byte offset to frame count
 #define CAM_SYNC		0x008	// Byte offset to camera sync
-#define NUM_COLS    	640
+
+#define NUM_COLS    	640		// VGA resolution
+#define NUM_ROWS		480		//  ...
 
 
 // -- STRUCTS --

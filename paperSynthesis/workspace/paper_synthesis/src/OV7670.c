@@ -3,6 +3,7 @@
 #include "xil_printf.h"
 #include "sleep.h"
 #include "xil_io.h"
+#include <stdint.h>
 
 //#define COLOR_BAR_TEST
 CameraStatus cam_status = {
@@ -11,8 +12,12 @@ CameraStatus cam_status = {
 };
 
 void waveform_snapshot(void) {
-    u32 val, num_pixels, pos_sum, avg_pos;
-    int last_col_zeroes = 0;
+    u32 val, num_pixels, pos_sum;
+    int16_t avg_pos;
+
+    int16_t avg_pos_buf[NUM_COLS];
+    u16 wave_start = 13;
+	u16 wave_end = NUM_COLS-1;
 
     // Wait for vsync to go high
     int vs = 0;
@@ -24,33 +29,52 @@ void waveform_snapshot(void) {
     	}
     } while (vs != 1);
     xil_printf("VS: %d\t\tCycles: %d\r\n", vs, cycles);
-    xil_printf("idx \tval      \t	\t\tpix \tavg_pos\r\n");
+
+    const u32 MAGIC_SCALING_FACTOR 	= 65536/NUM_ROWS;	// Scaling 	[0, NUM_ROWS-1] to 	[0, 65535]
+    const u32 MAGIC_SHIFT			= 32768;			// Shifting [0, 65535] 		to 	[-32768, 32767]
 
     int frame_count, previous_frame_count = 0;
     for (int i = 0; i < NUM_COLS; i++) {
+    	if (i < wave_start) {continue;}
     	frame_count = Xil_In32(CAM_BASE + CAM_FRAME_C);
     	if (frame_count != previous_frame_count && i != 0) {
     		xil_printf("Frame advanced during reading\r\n");
     	}
         val = Xil_In32(CAM_BASE + CAM_BRAM + (i * 4));
-        num_pixels = (val >> 17) & 0x000001FF;
-        pos_sum = val & 0x0001FFFF;
+        num_pixels = (val >> 17) & 0x000001FF;	// 9 bits
+        pos_sum = val & 0x0001FFFF;				// 17 bits
         if (num_pixels) {
-            avg_pos = pos_sum / num_pixels;
-            last_col_zeroes = 0;
-            xil_printf("%03d \t%08x \t%d \t%d\r\n", i, val, num_pixels, avg_pos);
+        	// Need to rescale without losing information.
+            avg_pos = MAGIC_SHIFT - pos_sum * MAGIC_SCALING_FACTOR / num_pixels;
         } else {
             avg_pos = 0;
-            if (i == NUM_COLS - 1) {
-            	xil_printf("%03d \t%08x \t%d \t%d\r\n", i, val, num_pixels, avg_pos);
-            } else if (!last_col_zeroes) {
-                xil_printf("%03d \t%08x \t%d \t%d\r\n    \t ...\r\n", i, val, num_pixels, avg_pos);
+            if (wave_end == NUM_COLS-1) {
+            	wave_end = i;
             }
-            last_col_zeroes = 1;
         }
+        avg_pos_buf[i] = avg_pos;
+
         previous_frame_count = frame_count;
     }
     xil_printf("Waveform captured.\r\n");
+
+    int prev_zero = 0;
+    xil_printf("idx \tavg_pos\r\n");
+    for (int i = 0; i < NUM_COLS; i++) {
+    	avg_pos = avg_pos_buf[i];
+    	if (avg_pos) {
+    		prev_zero = 0;
+    		xil_printf("%03d \t%6d\r\n", i, avg_pos);
+    	} else {
+    		if (i == NUM_COLS-1) {
+    			xil_printf("%03d \t%6d\r\n", i, avg_pos);
+    		} else if (!prev_zero) {
+    			xil_printf("%03d \t%6d\r\n\t\t\t...\r\n", i, avg_pos);
+    		}
+    		prev_zero = 1;
+    	}
+    }
+    xil_printf("Start: %d \t\tEnd: %d\r\n", wave_start, wave_end);
 }
 
 int OV7670_init(void) {
