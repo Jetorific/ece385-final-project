@@ -57,6 +57,7 @@ module camera_controller_v1_0_S00_AXI #(
     localparam int ADDR_LSB          = (C_S_AXI_DATA_WIDTH/32) + 1;
     localparam int OPT_MEM_ADDR_BITS = 3;                 // 4 bits -> 16 registers
     localparam int NUM_REGS          = 2**(OPT_MEM_ADDR_BITS+1);
+    localparam int IDX_W = C_S_AXI_ADDR_WIDTH - ADDR_LSB;  // Width of index into the register/memory space
 
     // Slave register file (slv_reg[0] .. slv_reg[15])
     logic [C_S_AXI_DATA_WIDTH-1:0] slv_reg [NUM_REGS];
