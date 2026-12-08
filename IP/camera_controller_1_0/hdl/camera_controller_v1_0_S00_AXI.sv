@@ -55,9 +55,13 @@ module camera_controller_v1_0_S00_AXI #(
 
     // ADDR_LSB = 2 for 32-bit registers, 3 for 64-bit
     localparam int ADDR_LSB          = (C_S_AXI_DATA_WIDTH/32) + 1;
-    localparam int OPT_MEM_ADDR_BITS = 3;                 // 4 bits -> 16 registers
+    localparam int OPT_MEM_ADDR_BITS = 3;               // 4 bits -> 16 registers
     localparam int NUM_REGS          = 2**(OPT_MEM_ADDR_BITS+1);
-    localparam int IDX_W = C_S_AXI_ADDR_WIDTH - ADDR_LSB;  // Width of index into the register/memory space
+    
+    // For BRAM addressing
+    localparam int IDX_WIDTH         = C_S_AXI_ADDR_WIDTH - ADDR_LSB;   // 10
+    localparam int BRAM_BASE_IDX     = 256;             // Base of BRAM in memory map (0x100)
+    localparam int BRAM_DEPTH        = 640;             // Number of entries in BRAM
 
     // Slave register file (slv_reg[0] .. slv_reg[15])
     logic [C_S_AXI_DATA_WIDTH-1:0] slv_reg [NUM_REGS];
@@ -67,9 +71,14 @@ module camera_controller_v1_0_S00_AXI #(
     logic [C_S_AXI_DATA_WIDTH-1:0] reg_data_out;
     logic                          aw_en;
 
-    logic [OPT_MEM_ADDR_BITS:0]    wr_idx, rd_idx;
-    assign wr_idx = axi_awaddr[ADDR_LSB +: OPT_MEM_ADDR_BITS+1];
-    assign rd_idx = axi_araddr[ADDR_LSB +: OPT_MEM_ADDR_BITS+1];
+    logic [IDX_WIDTH-1:0]    wr_idx, rd_idx;
+    assign rd_idx = axi_araddr[ADDR_LSB +: IDX_WIDTH];
+    assign wr_idx = axi_awaddr[ADDR_LSB +: IDX_WIDTH];
+    
+    logic rd_is_reg, rd_is_bram, wr_is_reg;
+    assign rd_is_reg = (rd_idx < NUM_REGS);
+    assign rd_is_bram = (rd_idx >= BRAM_BASE_IDX) && (rd_idx < BRAM_BASE_IDX + BRAM_DEPTH);
+    assign wr_is_reg = (wr_idx < NUM_REGS);
 
     // I/O connections
     assign S_AXI_AWREADY = axi_awready;
@@ -125,10 +134,10 @@ module camera_controller_v1_0_S00_AXI #(
             for (int i = 0; i < NUM_REGS; i++)
                 slv_reg[i] <= '0;
         end else if (slv_reg_wren) begin
-            if (wr_idx < NUM_REGS) begin
+            if (wr_is_reg) begin
                 for (int b = 0; b < C_S_AXI_DATA_WIDTH/8; b++)
                     if (S_AXI_WSTRB[b])
-                        slv_reg[wr_idx][b*8 +: 8] <= S_AXI_WDATA[b*8 +: 8];
+                        slv_reg[wr_idx[3:0]][b*8 +: 8] <= S_AXI_WDATA[b*8 +: 8];
             end
             // We do not write to BRAM
         end
@@ -142,9 +151,9 @@ module camera_controller_v1_0_S00_AXI #(
         end else begin
             if (axi_awready && S_AXI_AWVALID && !axi_bvalid && axi_wready && S_AXI_WVALID) begin
                 axi_bvalid <= 1'b1;
-                if (wr_idx < NUM_REGS)
+                if (wr_is_reg)
                     axi_bresp  <= 2'b00;        // OKAY
-                else
+                else    // BRAM is non writable
                     axi_bresp  <= 2'b10;        // Subordinate error; writing out of bounds
             end else if (S_AXI_BREADY && axi_bvalid) begin
                 axi_bvalid <= 1'b0;
@@ -157,11 +166,14 @@ module camera_controller_v1_0_S00_AXI #(
         if (!S_AXI_ARESETN) begin
             axi_arready <= 1'b0;
             axi_araddr  <= '0;
+            bram_addr   <= '0;
         end else if (!axi_arready && S_AXI_ARVALID) begin
             axi_arready <= 1'b1;
             axi_araddr  <= S_AXI_ARADDR;
-            if (rd_idx >= NUM_REGS && rd_idx < NUM_REGS + 640)  // Reading from BRAM
-                bram_addr <= rd_idx;
+            // Get address from current signal instead of rd_idx, which will be stale
+            // i.e. BRAM needs a whole cycle to read from the address, and rd_idx is
+            //  not updated until the next cycle. Updating bram_addr always is okay.
+            bram_addr <= (S_AXI_ARADDR[ADDR_LSB +: IDX_WIDTH] - BRAM_BASE_IDX)[9:0];
         end else begin
             axi_arready <= 1'b0;
         end
@@ -175,11 +187,11 @@ module camera_controller_v1_0_S00_AXI #(
             rvalid_state <= RVALID_NO;
             axi_rresp  <= 2'b00;
         end else if (axi_arready && S_AXI_ARVALID && !axi_rvalid) begin
-            if (rd_idx < NUM_REGS) begin        // Reading from registers
+            if (rd_is_reg) begin        // Reading from registers
                 axi_rvalid <= 1'b1;             // Go straight to valid, no fetch required
                 rvalid_state <= RVALID_YES;     //  ...
                 axi_rresp  <= 2'b00;            // OKAY
-            end else if (rd_idx < NUM_REGS + 640) begin
+            end else if (rd_is_bram) begin
                 rvalid_state <= RVALID_FETCH;   // Fetching from BRAM
             end else begin
                 axi_rvalid <= 1'b1;
@@ -198,12 +210,14 @@ module camera_controller_v1_0_S00_AXI #(
 
     // Read mux. To return a hardware status value for a register, replace
     // that register's entry here (see the note below).
-    assign slv_reg_rden = (rd_idx < NUM_REGS) ? (axi_arready & S_AXI_ARVALID & ~axi_rvalid) : (rvalid_state == RVALID_FETCH);
+    assign slv_reg_rden = (rd_is_bram) ? 
+        (rvalid_state == RVALID_FETCH) :
+        (axi_arready & S_AXI_ARVALID & ~axi_rvalid);
 
     always_comb begin
-        if (rd_idx < NUM_REGS) begin
-            reg_data_out = slv_reg[rd_idx];     // Return the value of the register
-        end else if (rd_idx >= NUM_REGS && rd_idx < NUM_REGS + 640) begin
+        if (rd_is_reg) begin
+            reg_data_out = slv_reg[rd_idx[3:0]];     // Return the value of the register
+        end else if (rd_is_bram) begin
             reg_data_out = {6'b0, bram_data};   // Return the value from BRAM
         end else begin
             reg_data_out = '0;                  // Return 0 otherwise

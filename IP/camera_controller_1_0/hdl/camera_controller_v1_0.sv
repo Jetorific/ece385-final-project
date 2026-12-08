@@ -7,7 +7,7 @@ module camera_controller_v1_0 #(
     // Do not modify the parameters beyond this line
 
     parameter int C_S00_AXI_DATA_WIDTH = 32,
-    parameter int C_S00_AXI_ADDR_WIDTH = 6
+    parameter int C_S00_AXI_ADDR_WIDTH = 12     // Need 640 columns + 16 slave registers (+2 for alignment)
 )(
     // Users to add ports here
     input  logic        clk,          // system clock (sys_clk_100)
