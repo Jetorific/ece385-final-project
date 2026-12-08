@@ -173,7 +173,7 @@ module camera_controller_v1_0_S00_AXI #(
             // Get address from current signal instead of rd_idx, which will be stale
             // i.e. BRAM needs a whole cycle to read from the address, and rd_idx is
             //  not updated until the next cycle. Updating bram_addr always is okay.
-            bram_addr <= (S_AXI_ARADDR[ADDR_LSB +: IDX_WIDTH] - BRAM_BASE_IDX)[9:0];
+            bram_addr <= 10'(S_AXI_ARADDR[ADDR_LSB +: IDX_WIDTH] - BRAM_BASE_IDX);
         end else begin
             axi_arready <= 1'b0;
         end

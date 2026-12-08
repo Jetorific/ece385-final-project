@@ -5,18 +5,34 @@
 #include "xil_types.h"
 #include "xparameters.h"
 
+
+// -- DEFINES --
+
 #define IIC_BASE XPAR_AXI_IIC_0_BASEADDR
 #define CAM_BASE XPAR_CAMERA_CONTROLLER_0_S00_AXI_BASEADDR
 #define OV_ADDR  0x21                      // 7-bit
 
-//struct CAM_CTRL_STRUCT {
-//	u32 	phase_init;
-//	u32 	swap_bytes;
-//	u32     probe_x;
-//	u32		probe_data;
-//};
-//
-//static volatile struct CAM_CTRL_STRUCT* cam_ctrl = ((struct CAM_CTRL_STRUCT*) XPAR_CAMERA_CONTROLLER_0_S00_AXI_BASEADDR);
+#define IIC_IISR   	0x020
+#define IIC_SR     	0x104
+#define IIC_TXFIFO 	0x108
+#define IIC_RXFIFO 	0x10C
+#define SR_BB      	0x04    // bus busy
+#define SR_RXEMPTY 	0x40
+#define SR_TXEMPTY 	0x80
+#define ISR_TXERR  	0x02
+
+#define CAM_BRAM	0x400   // Byte offset to BRAM
+#define NUM_COLS    640
+
+
+// -- STRUCTS --
+struct camera_status {
+    u8 overlay;    // 0 = no overlay, 1 = overlay
+    u8 threshold;  // Pixels less than this value are masked
+};
+
+
+// -- FUNCTION DECLARATIONS --
 
 // Transmit n bytes to the camera. Returns 1 on success, 0 on failure.
 int sccb_tx(const u8 *d, int n);
@@ -30,8 +46,19 @@ int ov_read_to(u8 reg, u8 *out);
 // Write to register on OV7670. Returns 1 on success, 0 on failure.
 int ov_write(u8 reg, u8 val);
 
+// Write to register while printing a message to the console and reading back written data.
+int cfg(const char *msg, u8 reg, u8 val, u8 mask);
+
 // Initialize OV7670 camera device.
 int OV7670_init(void);
+
+// Sets the status register in the camera controller IP.
+void set_status(struct camera_status status);
+
+// Takes a snapshot of the waveform being read from BRAM and prints it to the console.
+void waveform_snapshot(void);
+
+// -- CONFIG REGISTERS --
 
 // The following list of definitions is credited to Jonathan Corbet, referenced from the offial datasheet.
 // His code can be found here: https://codebrowser.dev/linux/linux/drivers/media/i2c/ov7670.c.html

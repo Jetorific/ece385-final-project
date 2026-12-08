@@ -172,6 +172,8 @@ int main() {
 					// velocity, note, status, idk (MS to LS)
 					memcpy(&midi_data, &MIDIbuf[i], 4);
 					printMIDI(midi_data);
+					
+					waveform_snapshot(); // Print out the waveform snapshot for each MIDI message received
 				};
 			}
 		} else if (GetUsbTaskState() == USB_STATE_ERROR) {

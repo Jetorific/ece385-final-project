@@ -6,119 +6,40 @@
 
 //#define COLOR_BAR_TEST
 
-#define IIC_IISR   0x020
-#define IIC_SR     0x104
-#define IIC_TXFIFO 0x108
-#define IIC_RXFIFO 0x10C
-#define SR_BB      0x04   // bus busy
-#define SR_RXEMPTY 0x40
-#define SR_TXEMPTY 0x80
-#define ISR_TXERR  0x02
+static struct camera_status cam_status;
 
-//void probe_pixels(int x0, int n) {
-//    for (int i = 0; i < n; i++) {
-//        cam_ctrl->probe_x = x0 + i;     	// probe_x
-//        usleep(100000);                    	// let a few frames pass
-//        u32 v = cam_ctrl->probe_data;       // probe_data
-//        xil_printf("x=%d: %02x %02x\r\n", x0 + i, (v >> 8) & 0xFF, v & 0xFF);
-//    }
-//}
-
-// Transmit n bytes to the camera, polled, with timeout. Returns 1 on success.
-int sccb_tx(const u8 *d, int n) {
-    // wait for bus idle
-    int t = 0;
-    while ((Xil_In32(IIC_BASE + IIC_SR) & SR_BB) && t++ < 5000) usleep(10);
-    if (t >= 5000) { XIic_DynInit(IIC_BASE); return 0; }
-
-    Xil_Out32(IIC_BASE + IIC_IISR, Xil_In32(IIC_BASE + IIC_IISR)); // clear flags
-    Xil_Out32(IIC_BASE + IIC_TXFIFO, 0x100 | (OV_ADDR << 1));      // start + addr + W
-    for (int i = 0; i < n; i++)
-        Xil_Out32(IIC_BASE + IIC_TXFIFO, d[i] | (i == n - 1 ? 0x200 : 0));
-
-    for (t = 0; t < 5000; t++) {
-        u32 sr  = Xil_In32(IIC_BASE + IIC_SR);
-        u32 isr = Xil_In32(IIC_BASE + IIC_IISR);
-        if (isr & ISR_TXERR) { XIic_DynInit(IIC_BASE); return 0; }   // NACK
-        if ((sr & SR_TXEMPTY) && !(sr & SR_BB)) return 1;            // done
-        usleep(10);
-    }
-    XIic_DynInit(IIC_BASE);   // timeout: reset the core
-    return 0;
-}
-
-void rx_flush(void) {
-    while (!(Xil_In32(IIC_BASE + IIC_SR) & SR_RXEMPTY))
-        (void)Xil_In32(IIC_BASE + IIC_RXFIFO);
-}
-
-// Single-byte SCCB read with timeout. Returns 1 on success.
-int ov_read_to(u8 reg, u8 *out) {
-	rx_flush(); // Empty the receiving FIFO
-	Xil_Out32(IIC_BASE + IIC_IISR, Xil_In32(IIC_BASE + IIC_IISR));	// clear interrupt flags
-    if (!sccb_tx(&reg, 1)) return 0;
-    usleep(100);
-    Xil_Out32(IIC_BASE + IIC_TXFIFO, 0x100 | (OV_ADDR << 1) | 1); 	// start + addr + R
-    Xil_Out32(IIC_BASE + IIC_TXFIFO, 0x200 | 1);                  	// stop after 1 byte
-
-    for (int i = 0; i < 5000; i++) {
-    	// Wait for up to 50ms for a byte on the bus
-        if (!(Xil_In32(IIC_BASE + IIC_SR) & SR_RXEMPTY)) {
-            *out = (u8)Xil_In32(IIC_BASE + IIC_RXFIFO);
-
-            // Wait up to 50ms for bus to go idle
-            for (int j = 0; j < 5000; j++) {
-            	if (!(Xil_In32(IIC_BASE + IIC_SR) & SR_BB)) {return 1;} // Success
-            	usleep(10);
+void waveform_snapshot(void) {
+    u32 val, num_pixels, pos_sum, avg_pos;
+    int last_col_zeroes = 0;
+    xil_printf("idx \tval      \t\tpix \tavg_pos\r\n");
+    for (int i = 0; i < NUM_COLS; i++) {
+        val = Xil_In32(CAM_BASE + CAM_BRAM + (i * 4));
+        num_pixels = (val >> 17) & 0x000001FF;
+        pos_sum = val & 0x0001FFFF;
+        if (num_pixels) {
+            avg_pos = pos_sum / num_pixels;
+            last_col_zeroes = 0;
+            xil_printf("%03d \t%08x \t%d \t%d\r\n", i, val, num_pixels, avg_pos);
+        } else {
+            avg_pos = 0;
+            if (!last_col_zeroes) {
+                xil_printf("%03d \t%08x \t%d \t%d\r\n    \t ...\r\n", i, val, num_pixels, avg_pos);
             }
-            XIic_DynInit(IIC_BASE);	// Bus is stuck busy, so give up
-            return 0;
+            last_col_zeroes = 1;
         }
-        usleep(10);
-    }
-    XIic_DynInit(IIC_BASE);
-    return 0;
-}
 
-// Single-byte SCCB write with retries. Returns 1 on success.
-int ov_write(u8 reg, u8 val) {
-    u8 buf[2] = {reg, val};
-    for (int attempt = 0; attempt < 5; attempt++) {
-        int ok = sccb_tx(buf, 2);
-        usleep(1000);
-        if (ok) return 1;
-        xil_printf("  retry %d: reg 0x%02x\r\n", attempt + 1, reg);
+        
     }
-    return 0;
-}
-
-// Write a register, then read it back and compare under a mask.
-// mask = 0x00 skips the readback.
-static int cfg(const char *msg, u8 reg, u8 val, u8 mask) {
-    xil_printf("%s [0x%02x <- 0x%02x]... ", msg, reg, val);
-    if (!ov_write(reg, val)) { xil_printf("WRITE FAILED\r\n"); return 0; }
-    if (mask) {
-        u8 rb = 0;
-        usleep(20000);
-        if (!ov_read_to(reg, &rb))        { xil_printf("READBACK FAILED\r\n"); return 0; }
-        if ((rb & mask) != (val & mask))  { xil_printf("MISMATCH (read 0x%02x)\r\n", rb); return 0; }
-    }
-    xil_printf("ok\r\n");
-    return 1;
 }
 
 int OV7670_init(void) {
     int st = XIic_DynInit(IIC_BASE);
     xil_printf("IIC init: %d (0 = success)\r\n", st);
 
-    u8 OVERLAY = 1;			// Do overlay: 0 or 1
-    u8 THRESHOLD = 0x46;	// Pixels less than this value are masked
-
-    // xxxxxxxx xxxxxxxx xxxxxxxO TTTTTTTT
-    // overlay, red channel, 15 threshold
-    u32 status = ((u32)OVERLAY << 8) | THRESHOLD;
-    Xil_Out32(CAM_BASE + 0x00, status);
-    xil_printf("Status register: %04x\r\n", status);
+    // NOTE: cam_status is not a direct mapping of the camera controller status register. 
+    cam_status.overlay      = 1;        // Do overlay: 0 or 1
+    cam_status.threshold    = 0x46;     // Pixels less than this value are masked
+    set_status(cam_status);
 
     cfg("COM7: soft reset, restores all registers to defaults", REG_COM7, COM7_RESET, 0x00);
     usleep(100000);
@@ -159,14 +80,6 @@ int OV7670_init(void) {
     ov_write(REG_CLKRC, 0x07);
     ov_write(REG_DBLV, DBLV_X4);
 
-//    int i = 0;
-//    while (ov7670_default_regs[i].reg_num != 0xFF) {
-//    	ov_write(ov7670_default_regs[i].reg_num, ov7670_default_regs[i].value);
-//    	xil_printf("Wrote to register 0x%02x\r\n", ov7670_default_regs[i].reg_num);
-//    	usleep(10000);
-//    	i++;
-//    }
-
     ov_write(REG_COM10, 0x00);
 	ov_write(REG_RGB444, 0x00);
 	ov_write(REG_COM1, 0x00);
@@ -190,4 +103,101 @@ int OV7670_init(void) {
 
     xil_printf("OV7670 configured.\r\n");
     return 1;
+}
+
+
+// Transmit n bytes to the camera, polled, with timeout. Returns 1 on success.
+int sccb_tx(const u8 *d, int n) {
+    // wait for bus idle
+    int t = 0;
+    while ((Xil_In32(IIC_BASE + IIC_SR) & SR_BB) && t++ < 5000) usleep(10);
+    if (t >= 5000) { XIic_DynInit(IIC_BASE); return 0; }
+
+    Xil_Out32(IIC_BASE + IIC_IISR, Xil_In32(IIC_BASE + IIC_IISR)); // clear flags
+    Xil_Out32(IIC_BASE + IIC_TXFIFO, 0x100 | (OV_ADDR << 1));      // start + addr + W
+    for (int i = 0; i < n; i++)
+        Xil_Out32(IIC_BASE + IIC_TXFIFO, d[i] | (i == n - 1 ? 0x200 : 0));
+
+    for (t = 0; t < 5000; t++) {
+        u32 sr  = Xil_In32(IIC_BASE + IIC_SR);
+        u32 isr = Xil_In32(IIC_BASE + IIC_IISR);
+        if (isr & ISR_TXERR) { XIic_DynInit(IIC_BASE); return 0; }   // NACK
+        if ((sr & SR_TXEMPTY) && !(sr & SR_BB)) return 1;            // done
+        usleep(10);
+    }
+    XIic_DynInit(IIC_BASE);   // timeout: reset the core
+    return 0;
+}
+
+
+// Flush receiving FIFO
+void rx_flush(void) {
+    while (!(Xil_In32(IIC_BASE + IIC_SR) & SR_RXEMPTY))
+        (void)Xil_In32(IIC_BASE + IIC_RXFIFO);
+}
+
+
+// Single-byte SCCB read with timeout. Returns 1 on success.
+int ov_read_to(u8 reg, u8 *out) {
+	rx_flush(); // Empty the receiving FIFO
+	Xil_Out32(IIC_BASE + IIC_IISR, Xil_In32(IIC_BASE + IIC_IISR));	// clear interrupt flags
+    if (!sccb_tx(&reg, 1)) return 0;
+    usleep(100);
+    Xil_Out32(IIC_BASE + IIC_TXFIFO, 0x100 | (OV_ADDR << 1) | 1); 	// start + addr + R
+    Xil_Out32(IIC_BASE + IIC_TXFIFO, 0x200 | 1);                  	// stop after 1 byte
+
+    for (int i = 0; i < 5000; i++) {
+    	// Wait for up to 50ms for a byte on the bus
+        if (!(Xil_In32(IIC_BASE + IIC_SR) & SR_RXEMPTY)) {
+            *out = (u8)Xil_In32(IIC_BASE + IIC_RXFIFO);
+
+            // Wait up to 50ms for bus to go idle
+            for (int j = 0; j < 5000; j++) {
+            	if (!(Xil_In32(IIC_BASE + IIC_SR) & SR_BB)) {return 1;} // Success
+            	usleep(10);
+            }
+            XIic_DynInit(IIC_BASE);	// Bus is stuck busy, so give up
+            return 0;
+        }
+        usleep(10);
+    }
+    XIic_DynInit(IIC_BASE);
+    return 0;
+}
+
+
+// Single-byte SCCB write with retries. Returns 1 on success.
+int ov_write(u8 reg, u8 val) {
+    u8 buf[2] = {reg, val};
+    for (int attempt = 0; attempt < 5; attempt++) {
+        int ok = sccb_tx(buf, 2);
+        usleep(1000);
+        if (ok) return 1;
+        xil_printf("  retry %d: reg 0x%02x\r\n", attempt + 1, reg);
+    }
+    return 0;
+}
+
+
+// Write a register, then read it back and compare under a mask.
+// mask = 0x00 skips the readback.
+int cfg(const char *msg, u8 reg, u8 val, u8 mask) {
+    xil_printf("%s [0x%02x <- 0x%02x]... ", msg, reg, val);
+    if (!ov_write(reg, val)) { xil_printf("WRITE FAILED\r\n"); return 0; }
+    if (mask) {
+        u8 rb = 0;
+        usleep(20000);
+        if (!ov_read_to(reg, &rb))        { xil_printf("READBACK FAILED\r\n"); return 0; }
+        if ((rb & mask) != (val & mask))  { xil_printf("MISMATCH (read 0x%02x)\r\n", rb); return 0; }
+    }
+    xil_printf("ok\r\n");
+    return 1;
+}
+
+
+// Sets the status register in the camera controller IP.
+void set_status(struct camera_status status) {
+    u32 status_reg = ((u32)status.overlay << 8) | status.threshold;
+    Xil_Out32(CAM_BASE + 0x00, status_reg);
+    xil_printf("Programmed camera status register: %04x\r\n", status_reg);
 }
