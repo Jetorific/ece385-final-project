@@ -5,13 +5,15 @@
 #include "xil_io.h"
 
 //#define COLOR_BAR_TEST
-
-static struct camera_status cam_status;
+CameraStatus cam_status = {
+	.overlay 	= 1,	// Do overlay: 0 or 1
+	.threshold 	= 0x46	// Pixels less than this value are masked
+};
 
 void waveform_snapshot(void) {
     u32 val, num_pixels, pos_sum, avg_pos;
     int last_col_zeroes = 0;
-    xil_printf("idx \tval      \t\tpix \tavg_pos\r\n");
+    xil_printf("idx \tval      \t	\t\tpix \tavg_pos\r\n");
     for (int i = 0; i < NUM_COLS; i++) {
         val = Xil_In32(CAM_BASE + CAM_BRAM + (i * 4));
         num_pixels = (val >> 17) & 0x000001FF;
@@ -38,8 +40,6 @@ int OV7670_init(void) {
     xil_printf("IIC init: %d (0 = success)\r\n", st);
 
     // NOTE: cam_status is not a direct mapping of the camera controller status register. 
-    cam_status.overlay      = 1;        // Do overlay: 0 or 1
-    cam_status.threshold    = 0x46;     // Pixels less than this value are masked
     set_status(cam_status);
 
     cfg("COM7: soft reset, restores all registers to defaults", REG_COM7, COM7_RESET, 0x00);
@@ -197,7 +197,7 @@ int cfg(const char *msg, u8 reg, u8 val, u8 mask) {
 
 
 // Sets the status register in the camera controller IP.
-void set_status(struct camera_status status) {
+void set_status(CameraStatus status) {
     u32 status_reg = ((u32)status.overlay << 8) | status.threshold;
     Xil_Out32(CAM_BASE + 0x00, status_reg);
     xil_printf("Programmed camera status register: %04x\r\n", status_reg);

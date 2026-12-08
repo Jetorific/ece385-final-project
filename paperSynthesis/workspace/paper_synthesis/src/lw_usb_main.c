@@ -74,11 +74,6 @@ BYTE GetDriverandReport() {
 	return device;
 }
 
-//void printHex (u32 data, unsigned channel)
-//{
-//	XGpio_DiscreteWrite (&Gpio_hex, channel, data);
-//}
-
 void printMIDI (u32 data)
 {
 	Xil_Out32(OSC_BASE + 0x00, data);
@@ -86,6 +81,24 @@ void printMIDI (u32 data)
 	XGpio_DiscreteWrite (&Gpio_midi, 1, data);
 	midi_toggle ^= 0x00000001;
 	XGpio_DiscreteWrite(&Gpio_midi, 2, midi_toggle);
+}
+
+void handle_UART_msg(u8 msg_buf[UART_BYTE_NUM]) {
+	u8 rcv_char = msg_buf[0];
+	xil_printf("%c\r\n", rcv_char);
+	if (!rcv_char) {
+		return;
+	} else if (rcv_char == 'w') {
+		cam_status.threshold += 1;
+		set_status(cam_status);
+	} else if (rcv_char == 's') {
+		cam_status.threshold -= 1;
+		set_status(cam_status);
+	} else if (rcv_char == ' ') {
+		waveform_snapshot();
+	} else {
+		xil_printf("'w': +thresh \t\t's': -thresh \t\tSPACE: snapshot\r\n");
+	}
 }
 
 int main() {
@@ -137,8 +150,7 @@ int main() {
 //		xil_printf(".");
 		if (msg_ready) {
 			msg_ready = 0;
-			xil_printf("%s\r\n", rx_buf);
-			waveform_snapshot(); // Print out the waveform snapshot for each MIDI message received
+			handle_UART_msg(rx_buf);
 
 			XUartLite_Recv(&Uart, rx_buf, UART_BYTE_NUM);   // re-arm
 		}

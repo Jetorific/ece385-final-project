@@ -26,11 +26,11 @@
 
 
 // -- STRUCTS --
-struct camera_status {
+typedef struct {
     u8 overlay;    // 0 = no overlay, 1 = overlay
     u8 threshold;  // Pixels less than this value are masked
-};
-
+} CameraStatus;
+extern CameraStatus cam_status;
 
 // -- FUNCTION DECLARATIONS --
 
@@ -53,7 +53,7 @@ int cfg(const char *msg, u8 reg, u8 val, u8 mask);
 int OV7670_init(void);
 
 // Sets the status register in the camera controller IP.
-void set_status(struct camera_status status);
+void set_status(CameraStatus status);
 
 // Takes a snapshot of the waveform being read from BRAM and prints it to the console.
 void waveform_snapshot(void);
