@@ -85,10 +85,14 @@ void printMIDI (u32 data)
 
 void handle_UART_msg(u8 msg_buf[UART_BYTE_NUM]) {
 	u8 rcv_char = msg_buf[0];
-	xil_printf("%c\r\n", rcv_char);
 	if (!rcv_char) {
 		return;
-	} else if (rcv_char == 'w') {
+	} else if (rcv_char == 0xD) {
+		xil_printf("\r\n");
+	}
+
+	xil_printf("%c", rcv_char);
+	if (rcv_char == 'w') {
 		cam_status.threshold += 1;
 		set_status(cam_status);
 	} else if (rcv_char == 's') {
@@ -96,8 +100,8 @@ void handle_UART_msg(u8 msg_buf[UART_BYTE_NUM]) {
 		set_status(cam_status);
 	} else if (rcv_char == ' ') {
 		waveform_snapshot();
-	} else {
-		xil_printf("'w': +thresh \t\t's': -thresh \t\tSPACE: snapshot\r\n");
+	} else if (rcv_char == '?') {
+		xil_printf("\r\n'w': +thresh \t\t's': -thresh \t\tSPACE: snapshot\r\n");
 	}
 }
 

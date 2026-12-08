@@ -13,8 +13,25 @@ CameraStatus cam_status = {
 void waveform_snapshot(void) {
     u32 val, num_pixels, pos_sum, avg_pos;
     int last_col_zeroes = 0;
+
+    // Wait for vsync to go high
+    int vs = 0;
+    int cycles = 0;
+    do {
+    	vs = Xil_In32(CAM_BASE + CAM_SYNC) & 0x1;
+    	if (++cycles == 0) {
+    		xil_printf("Waiting for VS...\r\n");
+    	}
+    } while (vs != 1);
+    xil_printf("VS: %d\t\tCycles: %d\r\n", vs, cycles);
     xil_printf("idx \tval      \t	\t\tpix \tavg_pos\r\n");
+
+    int frame_count, previous_frame_count = 0;
     for (int i = 0; i < NUM_COLS; i++) {
+    	frame_count = Xil_In32(CAM_BASE + CAM_FRAME_C);
+    	if (frame_count != previous_frame_count && i != 0) {
+    		xil_printf("Frame advanced during reading\r\n");
+    	}
         val = Xil_In32(CAM_BASE + CAM_BRAM + (i * 4));
         num_pixels = (val >> 17) & 0x000001FF;
         pos_sum = val & 0x0001FFFF;
@@ -31,6 +48,7 @@ void waveform_snapshot(void) {
             }
             last_col_zeroes = 1;
         }
+        previous_frame_count = frame_count;
     }
     xil_printf("Waveform captured.\r\n");
 }

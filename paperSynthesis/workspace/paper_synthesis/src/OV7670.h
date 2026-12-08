@@ -12,17 +12,19 @@
 #define CAM_BASE XPAR_CAMERA_CONTROLLER_0_S00_AXI_BASEADDR
 #define OV_ADDR  0x21                      // 7-bit
 
-#define IIC_IISR   	0x020
-#define IIC_SR     	0x104
-#define IIC_TXFIFO 	0x108
-#define IIC_RXFIFO 	0x10C
-#define SR_BB      	0x04    // bus busy
-#define SR_RXEMPTY 	0x40
-#define SR_TXEMPTY 	0x80
-#define ISR_TXERR  	0x02
+#define IIC_IISR   		0x020
+#define IIC_SR     		0x104
+#define IIC_TXFIFO 		0x108
+#define IIC_RXFIFO 		0x10C
+#define SR_BB      		0x04    // bus busy
+#define SR_RXEMPTY 		0x40
+#define SR_TXEMPTY 		0x80
+#define ISR_TXERR  		0x02
 
-#define CAM_BRAM	0x400   // Byte offset to BRAM
-#define NUM_COLS    640
+#define CAM_BRAM		0x400   // Byte offset to BRAM
+#define CAM_FRAME_C		0x004	// Byte offset to frame count
+#define CAM_SYNC		0x008	// Byte offset to camera sync
+#define NUM_COLS    	640
 
 
 // -- STRUCTS --

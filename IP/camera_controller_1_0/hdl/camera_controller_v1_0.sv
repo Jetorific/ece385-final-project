@@ -47,8 +47,10 @@ module camera_controller_v1_0 #(
     output logic                                   s00_axi_rvalid,
     input  logic                                   s00_axi_rready
 );
-    logic [7:0] threshold;
-    logic       overlay_mask;
+    logic [7:0]     threshold;
+    logic           overlay_mask;
+    logic [31:0]    frame_count;
+    logic           reset_frame_count;
     
     logic [17:0] fb_addra;      // Indexing 153600 vertically-merged pixels
     logic [7:0]  fb_wr_data;    // 9 bits per "pixeL"
@@ -96,39 +98,6 @@ module camera_controller_v1_0 #(
         .doutb(tc_rdb_data),
         .enb(1'b1),
         .web(1'b0)
-    );
-
-    camera_controller_v1_0_S00_AXI #(
-        .C_S_AXI_DATA_WIDTH(C_S00_AXI_DATA_WIDTH),
-        .C_S_AXI_ADDR_WIDTH(C_S00_AXI_ADDR_WIDTH)
-    ) camera_controller_v1_0_S00_AXI_inst (
-        .threshold(threshold),
-        .overlay_mask(overlay_mask),
-        
-        .bram_addr(tc_addrb),
-        .bram_data(tc_rdb_data),
-        
-        .S_AXI_ACLK    (s00_axi_aclk),
-        .S_AXI_ARESETN (s00_axi_aresetn),
-        .S_AXI_AWADDR  (s00_axi_awaddr),
-        .S_AXI_AWPROT  (s00_axi_awprot),
-        .S_AXI_AWVALID (s00_axi_awvalid),
-        .S_AXI_AWREADY (s00_axi_awready),
-        .S_AXI_WDATA   (s00_axi_wdata),
-        .S_AXI_WSTRB   (s00_axi_wstrb),
-        .S_AXI_WVALID  (s00_axi_wvalid),
-        .S_AXI_WREADY  (s00_axi_wready),
-        .S_AXI_BRESP   (s00_axi_bresp),
-        .S_AXI_BVALID  (s00_axi_bvalid),
-        .S_AXI_BREADY  (s00_axi_bready),
-        .S_AXI_ARADDR  (s00_axi_araddr),
-        .S_AXI_ARPROT  (s00_axi_arprot),
-        .S_AXI_ARVALID (s00_axi_arvalid),
-        .S_AXI_ARREADY (s00_axi_arready),
-        .S_AXI_RDATA   (s00_axi_rdata),
-        .S_AXI_RRESP   (s00_axi_rresp),
-        .S_AXI_RVALID  (s00_axi_rvalid),
-        .S_AXI_RREADY  (s00_axi_rready)
     );
 
     // Add user logic here
@@ -208,10 +177,13 @@ module camera_controller_v1_0 #(
     always_ff @(posedge clk) begin
         fb_wea <= 1'b0;
         tc_wea <= 1'b0;
-    
+        if (reset_frame_count)
+            frame_count <= 'b0;
         if (vs_f) begin
             x <= '0; y <= '0; phase <= 1'b0;
         end else begin
+            if (line_start && y == '0)
+                frame_count <= frame_count + 1'b1;
             if (line_end) begin
                 if (y < 10'd1000) y <= y + 1'b1;
                 x     <= '0;
@@ -272,5 +244,42 @@ module camera_controller_v1_0 #(
     end
 
     // User logic ends
+    
+    camera_controller_v1_0_S00_AXI #(
+        .C_S_AXI_DATA_WIDTH(C_S00_AXI_DATA_WIDTH),
+        .C_S_AXI_ADDR_WIDTH(C_S00_AXI_ADDR_WIDTH)
+    ) camera_controller_v1_0_S00_AXI_inst (
+        .threshold(threshold),
+        .overlay_mask(overlay_mask),
+        .reset_frame_count(reset_frame_count),
+        .frame_count(frame_count),
+        .vs(vs_f),
+        .hs(hs_now),
+        
+        .bram_addr(tc_addrb),
+        .bram_data(tc_rdb_data),
+        
+        .S_AXI_ACLK    (s00_axi_aclk),
+        .S_AXI_ARESETN (s00_axi_aresetn),
+        .S_AXI_AWADDR  (s00_axi_awaddr),
+        .S_AXI_AWPROT  (s00_axi_awprot),
+        .S_AXI_AWVALID (s00_axi_awvalid),
+        .S_AXI_AWREADY (s00_axi_awready),
+        .S_AXI_WDATA   (s00_axi_wdata),
+        .S_AXI_WSTRB   (s00_axi_wstrb),
+        .S_AXI_WVALID  (s00_axi_wvalid),
+        .S_AXI_WREADY  (s00_axi_wready),
+        .S_AXI_BRESP   (s00_axi_bresp),
+        .S_AXI_BVALID  (s00_axi_bvalid),
+        .S_AXI_BREADY  (s00_axi_bready),
+        .S_AXI_ARADDR  (s00_axi_araddr),
+        .S_AXI_ARPROT  (s00_axi_arprot),
+        .S_AXI_ARVALID (s00_axi_arvalid),
+        .S_AXI_ARREADY (s00_axi_arready),
+        .S_AXI_RDATA   (s00_axi_rdata),
+        .S_AXI_RRESP   (s00_axi_rresp),
+        .S_AXI_RVALID  (s00_axi_rvalid),
+        .S_AXI_RREADY  (s00_axi_rready)
+    );
 
 endmodule

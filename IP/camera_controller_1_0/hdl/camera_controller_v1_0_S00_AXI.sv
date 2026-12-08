@@ -12,6 +12,10 @@ module camera_controller_v1_0_S00_AXI #(
     // Users to add ports here
     output logic [7:0]                          threshold,
     output logic                                overlay_mask,
+    output logic                                reset_frame_count,
+    input  logic [31:0]                         frame_count,
+    input  logic                                vs,
+    input  logic                                hs,
     
     output logic [9:0]                          bram_addr,
     input logic [25:0]                          bram_data,
@@ -216,7 +220,15 @@ module camera_controller_v1_0_S00_AXI #(
 
     always_comb begin
         if (rd_is_reg) begin
-            reg_data_out = slv_reg[rd_idx[3:0]];     // Return the value of the register
+            reg_data_out = 32'b0;
+            case (rd_idx[3:0])
+                4'h1:
+                    reg_data_out = frame_count;
+                4'h2:
+                    reg_data_out = {15'b0, hs, 15'b0, vs};
+                default:
+                    reg_data_out = slv_reg[rd_idx[3:0]];
+            endcase
         end else if (rd_is_bram) begin
             reg_data_out = {6'b0, bram_data};   // Return the value from BRAM
         end else begin
@@ -236,8 +248,9 @@ module camera_controller_v1_0_S00_AXI #(
     // Pass status information up to the camera controller
     always_comb begin
         // xxxxxxxx xxxxxxxx xxxxxxxO TTTTTTTT
-        threshold       = slv_reg[0][7:0];
-        overlay_mask    = slv_reg[0][8];
+        threshold           = slv_reg[0][7:0];
+        overlay_mask        = slv_reg[0][8];
+        reset_frame_count   = !S_AXI_ARESETN;
     end
 
     // User logic ends
