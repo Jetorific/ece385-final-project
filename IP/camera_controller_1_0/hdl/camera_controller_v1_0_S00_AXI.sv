@@ -7,7 +7,7 @@ module camera_controller_v1_0_S00_AXI #(
     // Do not modify the parameters beyond this line
 
     parameter int C_S_AXI_DATA_WIDTH = 32,
-    parameter int C_S_AXI_ADDR_WIDTH = 10   // Need 640 columns + 16 slave registers
+    parameter int C_S_AXI_ADDR_WIDTH = 12   // Need 640 columns + 16 slave registers (+2 for alignment)
 )(
     // Users to add ports here
     output logic [7:0]                          threshold,
@@ -102,11 +102,8 @@ module camera_controller_v1_0_S00_AXI #(
     always_ff @(posedge S_AXI_ACLK) begin
         if (!S_AXI_ARESETN)
             axi_awaddr <= '0;
-            bram_addr <= '0;
         else if (!axi_awready && S_AXI_AWVALID && S_AXI_WVALID && aw_en)
             axi_awaddr <= S_AXI_AWADDR;
-            if (wr_idx >= NUM_REGS && wr_idx < NUM_REGS + 640)  // BRAM address range
-                bram_addr <= wr_idx;
     end
 
     // axi_wready
@@ -177,13 +174,13 @@ module camera_controller_v1_0_S00_AXI #(
             rvalid_state <= RVALID_NO;
             axi_rresp  <= 2'b00;
         end else if (axi_arready && S_AXI_ARVALID && !axi_rvalid) begin
-            if (rd_idx < NUM_REGS)              // Reading from registers
+            if (rd_idx < NUM_REGS) begin        // Reading from registers
                 axi_rvalid <= 1'b1;             // Go straight to valid, no fetch required
                 rvalid_state <= RVALID_YES;     //  ...
                 axi_rresp  <= 2'b00;            // OKAY
-            else if (rd_idx < NUM_REGS + 640)
+            end else if (rd_idx < NUM_REGS + 640) begin
                 rvalid_state <= RVALID_FETCH;   // Fetching from BRAM
-            else begin
+            end else begin
                 axi_rvalid <= 1'b1;
                 rvalid_state <= RVALID_YES;
                 axi_rresp  <= 2'b10;            // Subordinate error; reading out of bounds
