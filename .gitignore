@@ -58,3 +58,16 @@
 *.sim/
 *.hw/
 .Xil/
+.metadata/
+
+# Vitis-generated platform/app outputs (regenerated from paper_synth_top.xsa)
+paperSynthesis/workspace/*/microblaze_0/
+paperSynthesis/workspace/*/hw/
+paperSynthesis/workspace/*/tempdsa/
+paperSynthesis/workspace/*/export/
+paperSynthesis/workspace/*/_ide/
+paperSynthesis/workspace/*/Debug/
+paperSynthesis/workspace/*/Release/
+
+# Vivado temporary IP-packager projects
+*.tmp/

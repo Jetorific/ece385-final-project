@@ -10,7 +10,7 @@ module oscillator_bank_v1_0 #(
     // Do not modify the parameters beyond this line
 
     parameter int C_S00_AXI_DATA_WIDTH = 32,
-    parameter int C_S00_AXI_ADDR_WIDTH = 6
+    parameter int C_S00_AXI_ADDR_WIDTH = 14 // 16KB: regs at 0x0000, user wavetable BRAM at 0x2000-0x3FFF
 )(
     // Users to add ports here
     input logic [15:0] sw,
@@ -51,6 +51,7 @@ module oscillator_bank_v1_0 #(
     // Number of wavetables to concatenate into wavetable
     
     localparam int NUM_WAVETABLES = 4;
+    localparam int USER_NUM_WAVETABLES = 4;
 
     // Using axi clock and reset but assigning them to these names which align with what they were from before
     logic Clk;
@@ -59,13 +60,21 @@ module oscillator_bank_v1_0 #(
     logic [31:0] midi_data;
     logic midi_valid; // High for one clock cycle when new valid midi_data is first valid
 
+    // User wavetable BRAM write port (driven by AXI)
+    logic [10:0] bram_addr;
+    logic [31:0] bram_data;
+    logic [3:0]  bram_strb;
+
     oscillator_bank_v1_0_S00_AXI #(
         .C_S_AXI_DATA_WIDTH(C_S00_AXI_DATA_WIDTH),
         .C_S_AXI_ADDR_WIDTH(C_S00_AXI_ADDR_WIDTH)
     ) oscillator_bank_v1_0_S00_AXI_inst (
         .midi_valid(midi_valid),
         .midi_data(midi_data),
-        
+        .bram_addr(bram_addr),
+        .bram_data_out(bram_data),
+        .bram_strb(bram_strb),
+
         .S_AXI_ACLK    (s00_axi_aclk),
         .S_AXI_ARESETN (s00_axi_aresetn),
         .S_AXI_AWADDR  (s00_axi_awaddr),
@@ -97,8 +106,13 @@ module oscillator_bank_v1_0 #(
     logic [NUM_OSC_LOG2-1:0] freelist_prev [NUM_OSCILLATORS];
 
     logic [23:0] midi_rom [0:127];
+
+
+
     logic signed [15:0] wavetable [0:2048*NUM_WAVETABLES-1];
-    
+    // User wavetables live in blk_mem_gen_0 (see instance below):
+    //   1024 16-bit samples per table, packed 2 per 32-bit word -> 512 words per table, 2048 words total
+
     logic signed [15:0] audio_sig;
     
     // Oscillator data
@@ -312,16 +326,47 @@ module oscillator_bank_v1_0 #(
     
     // Pipelining for wavetable reads
     logic [10+$clog2(NUM_WAVETABLES):0] rd_addr_q;
-    logic signed [15:0] rd_data;
+    logic [8+$clog2(USER_NUM_WAVETABLES):0] rd_addr_user_q;
+    logic signed [15:0] rd_data_hr;   // High-res wavetable sample (registered, valid in stage 2)
+    logic signed [15:0] rd_data;      // Selected sample (valid in stage 2)
+    logic [31:0] user_word;           // BRAM read data, two packed samples (valid in stage 2)
+    logic half_sel_q0, half_sel_q1;   // Which 16-bit half of the user word to use
+    logic use_user_q0, use_user_q1;   // sw[13] pipelined
     logic [NUM_OSC_LOG2-1:0] idx_q0, idx_q1;
-    
+
     always_ff @(posedge Clk) begin
         // Stage 0: select oscillator, register the address
-        rd_addr_q <= {sw[15], sw[14], counter[osc_switcher][31:21]};
-        idx_q0    <= osc_switcher;
-        // Stage 1: read from wavetable
-        rd_data   <= wavetable[rd_addr_q];
-        idx_q1    <= idx_q0;
+        rd_addr_q      <= {sw[15], sw[14], counter[osc_switcher][31:21]};
+        rd_addr_user_q <= {sw[15], sw[14], counter[osc_switcher][31:23]}; // Half as many samples, two per word
+        half_sel_q0    <= counter[osc_switcher][22];
+        use_user_q0    <= sw[13];
+        idx_q0         <= osc_switcher;
+        // Stage 1: read from high-res wavetable (BRAM read of rd_addr_user_q happens in parallel)
+        rd_data_hr     <= wavetable[rd_addr_q];
+        half_sel_q1    <= half_sel_q0;
+        use_user_q1    <= use_user_q0;
+        idx_q1         <= idx_q0;
+    end
+
+    // User wavetable BRAM: port A written from AXI, port B read by oscillators (1 cycle read latency)
+    blk_mem_gen_0 user_wavetables (
+        .clka  (Clk),
+        .ena   (1'b1),
+        .wea   (bram_strb),
+        .addra (bram_addr),
+        .dina  (bram_data),
+        .clkb  (Clk),
+        .enb   (1'b1),
+        .addrb (rd_addr_user_q),
+        .doutb (user_word)
+    );
+
+    // Stage 2: select between user drawn tables (sw[13]) or high-res tables
+    always_comb begin
+        if (use_user_q1)
+            rd_data = half_sel_q1 ? user_word[31:16] : user_word[15:0];
+        else
+            rd_data = rd_data_hr;
     end
     
     always_ff @(posedge Clk) begin

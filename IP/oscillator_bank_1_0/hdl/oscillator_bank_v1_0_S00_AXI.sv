@@ -7,11 +7,14 @@ module oscillator_bank_v1_0_S00_AXI #(
     // Do not modify the parameters beyond this line
 
     parameter int C_S_AXI_DATA_WIDTH = 32,
-    parameter int C_S_AXI_ADDR_WIDTH = 16
+    parameter int C_S_AXI_ADDR_WIDTH = 14 // 16KB, check doc for memory map
 )(
     
-//    output logic [9:0]                          bram_addr,
-//    input logic [25:0]                          bram_data,
+    // User wavetable BRAM write port (blk_mem_gen_0 port A)
+    output logic [10:0]                         bram_addr,
+    output logic [31:0]                         bram_data_out,
+    output logic [3:0]                          bram_strb,     // Byte write enables, all 0 when not writing BRAM
+
     
     output logic [31:0] midi_data,
     output logic midi_valid,
@@ -58,6 +61,11 @@ module oscillator_bank_v1_0_S00_AXI #(
     localparam int OPT_MEM_ADDR_BITS = 3;                 // 4 bits -> 16 registers
     localparam int NUM_REGS          = 2**(OPT_MEM_ADDR_BITS+1);
 
+    // For BRAM addressing
+    localparam int IDX_WIDTH = C_S_AXI_ADDR_WIDTH - ADDR_LSB; // Word address width
+    localparam int BRAM_BASE_IDX = 'h800;  // Word index 0x800 = byte address 0x2000
+    localparam int BRAM_DEPTH    = 'h800;  // 2048 words -> byte addresses 0x2000-0x3FFF
+
     // Slave register file (slv_reg[0] .. slv_reg[15])
     logic [C_S_AXI_DATA_WIDTH-1:0] slv_reg [NUM_REGS];
 
@@ -66,9 +74,14 @@ module oscillator_bank_v1_0_S00_AXI #(
     logic [C_S_AXI_DATA_WIDTH-1:0] reg_data_out;
     logic                          aw_en;
 
-    logic [OPT_MEM_ADDR_BITS:0]    wr_idx, rd_idx;
-    assign wr_idx = axi_awaddr[ADDR_LSB +: OPT_MEM_ADDR_BITS+1];
-    assign rd_idx = axi_araddr[ADDR_LSB +: OPT_MEM_ADDR_BITS+1];
+    logic [IDX_WIDTH-1:0]    wr_idx, rd_idx;
+    assign wr_idx = axi_awaddr[ADDR_LSB +: IDX_WIDTH];
+    assign rd_idx = axi_araddr[ADDR_LSB +: IDX_WIDTH];
+
+    logic rd_is_reg, wr_is_reg, wr_is_bram;
+    assign rd_is_reg  = (rd_idx < NUM_REGS);
+    assign wr_is_reg  = (wr_idx < NUM_REGS);
+    assign wr_is_bram = axi_awaddr[13];     // Byte addresses 0x2000-0x3FFF
 
     // I/O connections
     assign S_AXI_AWREADY = axi_awready;
@@ -125,7 +138,7 @@ module oscillator_bank_v1_0_S00_AXI #(
         if (!S_AXI_ARESETN) begin
             for (int i = 0; i < NUM_REGS; i++)
                 slv_reg[i] <= '0;
-        end else if (slv_reg_wren) begin
+        end else if (slv_reg_wren && wr_is_reg) begin
             // Writing to MIDI, use as midi toggle, set midi_valid high for one clock
             if (wr_idx == 0) begin
                 midi_valid <= 1;
@@ -135,6 +148,12 @@ module oscillator_bank_v1_0_S00_AXI #(
                     slv_reg[wr_idx][b*8 +: 8] <= S_AXI_WDATA[b*8 +: 8];
         end
     end
+
+    // BRAM write: drive port A directly during the write handshake cycle.
+    // The BRAM samples wea/addra/dina on the same edge the slave registers would.
+    assign bram_addr     = wr_idx[10:0];   // Offset within BRAM (base 0x800 is word-aligned to bit 11)
+    assign bram_data_out = S_AXI_WDATA;
+    assign bram_strb     = (slv_reg_wren && wr_is_bram) ? S_AXI_WSTRB : 4'b0000;
 
     // Write response
     always_ff @(posedge S_AXI_ACLK) begin
@@ -182,7 +201,7 @@ module oscillator_bank_v1_0_S00_AXI #(
     assign slv_reg_rden = axi_arready & S_AXI_ARVALID & ~axi_rvalid;
 
     always_comb begin
-        reg_data_out = slv_reg[rd_idx];
+        reg_data_out = rd_is_reg ? slv_reg[rd_idx[OPT_MEM_ADDR_BITS:0]] : '0; // BRAM is write-only over AXI
     end
 
     always_ff @(posedge S_AXI_ACLK) begin
