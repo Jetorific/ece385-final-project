@@ -73,7 +73,7 @@ module paper_synth_top(
     logic [31:0] midi_data;
     logic midi_toggle_previous, midi_toggle;
     logic midi_valid;
-    logic [15:0] audio_hold;
+    logic [31:0] audio_hold;
     
     logic req_toggle;
     logic ack_toggle;
@@ -138,7 +138,6 @@ module paper_synth_top(
         .hex_grid(hex_gridB)
     );
     
-//    assign led_o = audio_hold;
     logic midi_seen;
     logic [7:0] midi_event_count;
     
@@ -214,23 +213,7 @@ module paper_synth_top(
         .clk_in1(Clk) //Sync with MicroBlaze peripheral clock
     );
     
-    // Oscillator bank receives MIDI data and performs wavetable synthesis
-    //  Note: Will be moved to separate IP later
-//    oscillator_bank #(
-//        .NUM_OSCILLATORS(16)
-//    ) osc_bank (
-//        .Clk(sys_clk_100),
-//        .reset(sys_reset_ah),
-//        .sw(sw_i),
-//        .midi_data(midi_data),
-//        .midi_valid(midi_valid),
-//        .req_toggle(req_toggle),
-        
-//        .audio_hold(audio_hold),
-//        .ack_toggle(ack_toggle)
-//    );
-    
-    assign ch0 = {{1{audio_hold[15]}}, audio_hold, 15'b0};
+    assign ch0 = audio_hold;
     assign ch1 = ch0;
     
     // Audio interface receives audio data and transmits it to P5102A DAC via IIS

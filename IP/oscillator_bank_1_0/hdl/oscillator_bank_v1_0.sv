@@ -16,7 +16,7 @@ module oscillator_bank_v1_0 #(
     input logic [15:0] sw,
     input logic req_toggle, // Toggled when audio interface requests a sample
     
-    output logic signed [15:0] audio_hold,
+    output logic signed [31:0] audio_hold,
     output logic ack_toggle, // Toggled when there is a valid sample for the audio interface
 
     // User ports ends
@@ -106,6 +106,7 @@ module oscillator_bank_v1_0 #(
     logic [NUM_OSC_LOG2-1:0] freelist_prev [NUM_OSCILLATORS];
 
     logic [23:0] midi_rom [0:127];
+    logic [15:0] velocity_gain [0:127];
 
 
 
@@ -113,22 +114,23 @@ module oscillator_bank_v1_0 #(
     // User wavetables live in blk_mem_gen_0 (see instance below):
     //   1024 16-bit samples per table, packed 2 per 32-bit word -> 512 words per table, 2048 words total
 
-    logic signed [15:0] audio_sig;
-    
+    logic signed [31:0] audio_sig;
+
     // Oscillator data
     logic [6:0] voice_note     [0:NUM_OSCILLATORS-1];
-    logic [7:0] voice_velocity [0:NUM_OSCILLATORS-1];
+    logic [15:0] voice_velocity [0:NUM_OSCILLATORS-1];
     logic [3:0] voice_channel  [0:NUM_OSCILLATORS-1];
     logic [23:0] count_increment [0:NUM_OSCILLATORS-1];
     
     logic [31:0] counter [0:NUM_OSCILLATORS-1];
     logic signed [15:0] osc_sample [0:NUM_OSCILLATORS-1];
-    logic signed [15:0] osc_audio  [0:NUM_OSCILLATORS-1];
+    logic signed [31:0] osc_audio  [0:NUM_OSCILLATORS-1];
     
     logic [NUM_OSC_LOG2-1:0] osc_switcher; // Switches between which oscillator is reading the wavetable
     
     // Read ROMs into memory
     initial begin
+        $readmemh("velocity_gain_128x16.mem", velocity_gain, 0, 127);
         $readmemh("midi_wavetable_counts.mem", midi_rom, 0, 127);
         $readmemh("sine_2048x16.mem", wavetable, 0, 2047);          // Concatenating wavetables
         $readmemh("smth2_2048x16.mem", wavetable, 2048, 4095);      //  ...
@@ -292,15 +294,15 @@ module oscillator_bank_v1_0 #(
         end else begin
             if (allocate_request) begin
                 voice_note[freelist_head]       <= incoming_note_q;
-                voice_velocity[freelist_head]   <= incoming_velocity_q;
+                voice_velocity[freelist_head]   <= velocity_gain[incoming_velocity_q[6:0]];
                 voice_channel[freelist_head]    <= incoming_channel_q;
                 count_increment[freelist_head]  <= midi_rom[incoming_note_q]; // Update count increment only when new note is allocated
                 
             end else if (update_existing_request) begin
-                voice_velocity[match_index_q] <= incoming_velocity_q;
-    
+                voice_velocity[match_index_q] <= velocity_gain[incoming_velocity_q[6:0]];
+
             end else if (free_request) begin
-                voice_velocity[match_index_q] <= 8'h00;
+                voice_velocity[match_index_q] <= 16'h0000;
                 count_increment[match_index_q]  <= 'b0; // Stop counter from running while note is off
             end
         end
@@ -316,7 +318,7 @@ module oscillator_bank_v1_0 #(
                 .reset           (reset),
                 .count_increment (count_increment[i]),
                 .sample          (osc_sample[i]),
-                .midi_velocity   (voice_velocity[i]),
+                .gain            (voice_velocity[i]),
                 .audio_sig      (osc_audio[i]),
                 .counter         (counter[i])
             );
@@ -387,29 +389,25 @@ module oscillator_bank_v1_0 #(
     end
 
     localparam int MIX_SHIFT = NUM_OSC_LOG2;
-    localparam int MIX_WIDTH = 16 + MIX_SHIFT;
-    
+    localparam int MIX_WIDTH = 32 + MIX_SHIFT;  // log2(NUM_OSCILLATORS) growth bits so the sum can't overflow
+
     logic signed [MIX_WIDTH-1:0] mix_sum;
     logic signed [MIX_WIDTH-1:0] mix_scaled;
-    
-    // TODO: Implement 32-bit audio so we don't have to right shift away information
+
     always_comb begin
         mix_sum = '0;
-    
+
+        // Both operands are signed, so each 32-bit voice is sign-extended to MIX_WIDTH
         for (int i = 0; i < NUM_OSCILLATORS; i++) begin
-            mix_sum = mix_sum
-                    + $signed({
-                        {MIX_SHIFT{osc_audio[i][15]}},
-                        osc_audio[i]
-                      });
+            mix_sum = mix_sum + osc_audio[i];
         end
-    
+
         mix_scaled = mix_sum >>> MIX_SHIFT;
     end
-    
-    assign audio_sig = mix_scaled[15:0];
-    
-    logic [15:0] audio_mix_q;          // registered mixed sample
+
+    assign audio_sig = mix_scaled[31:0];
+
+    logic signed [31:0] audio_mix_q;   // registered mixed sample
     (* ASYNC_REG = "TRUE" *) logic [2:0] req_sync; // Prevent unwanted optimizations for the CDC (Clock Domain Crossing)
     
     always_ff @(posedge Clk) begin
