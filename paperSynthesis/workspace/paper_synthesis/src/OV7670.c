@@ -10,8 +10,60 @@ CameraStatus cam_status = {
 	.threshold 	= 0x46	// Pixels less than this value are masked
 };
 
+static inline int16_t clamp16(int64_t x) {
+    if (x >  32767) return  32767;
+    if (x < -32768) return -32768;
+    return (int16_t)x;
+}
+
+int16_t hermite_interp(int16_t val0, int16_t val1, int16_t val2, int16_t val3, u16 sample_offset) {
+	// Algorithm adapted from Matt Tytel's talk at ADC21: https://youtu.be/qlinVx60778?t=1665
+    const int64_t t = sample_offset;
+
+    int32_t slope0 = ((int32_t)val2 - val0) >> 1;
+    int32_t slope1 = ((int32_t)val3 - val1) >> 1;
+    int32_t v      = (int32_t)val1 - val2;
+    int32_t w      = slope0 + v;
+    int32_t a      = w + v + slope1;
+    int32_t b_neg  = w + a;
+
+    int64_t stage1 = (((int64_t)a * t) >> 16) - b_neg;
+    int64_t stage2 = ((stage1 * t) >> 16) + slope0;
+    int64_t result = ((stage2 * t) >> 16) + val1;
+
+    return clamp16(result);
+}
+
+// Memory map
+// 0x000	midi_data
+// 0x800	0x2000-0x3FFF
+
+void waveform_write(const Waveform * waveform) {}
+
 void waveform_resample(const Waveform * src, Waveform * const dst) {
-	u16 src_num_samples = src->wave_end - src->wave_start;
+	u16 src_nsamples 	= src->wave_end - src->wave_start;
+	u16 dst_nsamples 	= dst->length;
+	int16_t *src_arr	= src->samples + src->wave_start;
+	dst->wave_start 	= 0;
+	dst->wave_end 		= dst_nsamples-1;
+
+
+	for (int i = 0; i < dst_nsamples; i++) {
+		// Calculate idx for src, and frac as the sample offset for interpolation
+		u64 pos 		= ((u64)i * src_nsamples << 16) / dst_nsamples;
+		u16 idx 		= pos >> 16;
+		u16 frac 		= pos & 0xFFFF;
+
+		// Indices for src (based from idx)
+		u16 i0 			= (idx + src_nsamples - 1) % src_nsamples;
+		u16 i1 			= idx;
+		u16 i2 			= (idx + 1) % src_nsamples;
+		u16 i3 			= (idx + 2) % src_nsamples;
+
+		// Calculate new sample
+		int16_t sample 	= hermite_interp(src_arr[i0], src_arr[i1], src_arr[i2], src_arr[i3], frac);
+		dst->samples[i] = sample;
+	}
 }
 
 void waveform_print(const Waveform * waveform) {

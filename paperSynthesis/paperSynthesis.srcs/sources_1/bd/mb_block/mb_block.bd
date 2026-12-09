@@ -1,7 +1,7 @@
 {
   "design": {
     "design_info": {
-      "boundary_crc": "0x89477BE63B93234F",
+      "boundary_crc": "0x689B56F6729DC42E",
       "device": "xc7s50csga324-1",
       "gen_directory": "../../../../paperSynthesis.gen/sources_1/bd/mb_block",
       "name": "mb_block",
@@ -275,7 +275,7 @@
       },
       "audio_hold": {
         "direction": "O",
-        "left": "15",
+        "left": "31",
         "right": "0"
       },
       "ack_toggle": {

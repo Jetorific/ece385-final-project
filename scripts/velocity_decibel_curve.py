@@ -3,9 +3,9 @@ from pathlib import Path
 # MIDI velocity (7-bit) -> 16-bit linear voltage gain lookup table.
 #
 # STRATEGY:
-#  1. Map velocity to decibels: 127 = 0 dB (unity), each step down is -0.5 dB,
-#     so dB = (velocity - 127) * 0.5. Velocity 0 is -infinity dB (silence)
-#     instead of -63.5 dB.
+#  1. Map velocity to decibels: 127 = 0 dB (unity), each step down is DB_PER_STEP dB,
+#     so dB = (velocity - 127) * DB_PER_STEP. Velocity 0 is -infinity dB (silence)
+#     instead of -20 dB.
 #  2. Convert dB to linear voltage gain: gain = 10^(dB/20).
 #  3. Store gain as unsigned Q0.16 fixed point (gain * 2^16). Unity (1.0) does
 #     not fit in 16 bits, so it is clamped to 0xFFFF (-0.00013 dB, negligible).
@@ -14,7 +14,8 @@ from pathlib import Path
 GAIN_BITS = 16
 FULL_SCALE = 2**GAIN_BITS        # value representing a gain of 1.0
 MAX_CODE = 2**GAIN_BITS - 1
-DB_PER_STEP = 0.5
+MIN_DB = -20.0                   # Minimum dB for velocity 1
+DB_PER_STEP = MIN_DB / 126       # Tuned for MIN_DB at velocity 1
 
 gains = []
 for velocity in range(128):

@@ -2,9 +2,10 @@
   "schema": "xilinx.com:schema:json_instance:1.0",
   "ip_inst": {
     "xci_name": "blk_mem_gen_0",
+    "cell_name": "user_wavetables",
     "component_reference": "xilinx.com:ip:blk_mem_gen:8.4",
     "ip_revision": "5",
-    "gen_directory": "../../../../../../../../../users/bauer/documents/vivadoprojects/ece385-final-project/papersynthesis/papersynthesis.tmp/oscillator_bank_v1_0_project/oscillator_bank_v1_0_project.gen/sources_1/ip/blk_mem_gen_0",
+    "gen_directory": "../../../../../../../xilinx/vivadoprojects/final-project/papersynthesis/papersynthesis.tmp/oscillator_bank_v1_0_project/oscillator_bank_v1_0_project.gen/sources_1/ip/blk_mem_gen_0",
     "parameters": {
       "component_parameters": {
         "Component_Name": [ { "value": "blk_mem_gen_0", "resolve_type": "user", "usage": "all" } ],
@@ -176,7 +177,7 @@
         "IPCONTEXT": [ { "value": "IP_Flow" } ],
         "IPREVISION": [ { "value": "5" } ],
         "MANAGED": [ { "value": "TRUE" } ],
-        "OUTPUTDIR": [ { "value": "../../../../../../../../../users/bauer/documents/vivadoprojects/ece385-final-project/papersynthesis/papersynthesis.tmp/oscillator_bank_v1_0_project/oscillator_bank_v1_0_project.gen/sources_1/ip/blk_mem_gen_0" } ],
+        "OUTPUTDIR": [ { "value": "../../../../../../../xilinx/vivadoprojects/final-project/papersynthesis/papersynthesis.tmp/oscillator_bank_v1_0_project/oscillator_bank_v1_0_project.gen/sources_1/ip/blk_mem_gen_0" } ],
         "SELECTEDSIMMODEL": [ { "value": "" } ],
         "SHAREDDIR": [ { "value": "." } ],
         "SWVERSION": [ { "value": "2022.2" } ],

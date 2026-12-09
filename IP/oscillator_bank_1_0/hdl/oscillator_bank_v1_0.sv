@@ -44,6 +44,8 @@ module oscillator_bank_v1_0 #(
     output logic                                   s00_axi_rvalid,
     input  logic                                   s00_axi_rready
 );
+    initial assert ((NUM_OSCILLATORS & (NUM_OSCILLATORS-1)) == 0)
+        else $fatal(1, "NUM_OSCILLATORS must be a power of 2");
 
     // Requires NUM_OSCILLATORS >= 1.
     localparam int NUM_OSC_LOG2 = $clog2(NUM_OSCILLATORS);
@@ -388,22 +390,35 @@ module oscillator_bank_v1_0 #(
         end
     end
 
-    localparam int MIX_SHIFT = NUM_OSC_LOG2;
+        localparam int MIX_SHIFT = NUM_OSC_LOG2;
     localparam int MIX_WIDTH = 32 + MIX_SHIFT;  // log2(NUM_OSCILLATORS) growth bits so the sum can't overflow
 
     logic signed [MIX_WIDTH-1:0] mix_sum;
     logic signed [MIX_WIDTH-1:0] mix_scaled;
 
-    always_comb begin
-        mix_sum = '0;
+    // Binary adder tree (requires NUM_OSCILLATORS to be a power of 2).
+    // Level 0 holds the 32-bit voices; each level has half as many nodes and is 1 bit wider.
+    generate
+        for (genvar lvl = 0; lvl <= NUM_OSC_LOG2; lvl++) begin : g_mix_lvl
+            localparam int N  = NUM_OSCILLATORS >> lvl;  // nodes at this level
+            localparam int NW = 32 + lvl;                // node width at this level
 
-        // Both operands are signed, so each 32-bit voice is sign-extended to MIX_WIDTH
-        for (int i = 0; i < NUM_OSCILLATORS; i++) begin
-            mix_sum = mix_sum + osc_audio[i];
+            logic signed [NW-1:0] node [N];
+
+            for (genvar j = 0; j < N; j++) begin : g_node
+                if (lvl == 0) begin : g_leaf
+                    assign node[j] = osc_audio[j];
+                end else begin : g_add
+                    // Signed operands are sign-extended to NW before the add
+                    assign node[j] = g_mix_lvl[lvl-1].node[2*j]
+                                   + g_mix_lvl[lvl-1].node[2*j+1];
+                end
+            end
         end
+    endgenerate
 
-        mix_scaled = mix_sum >>> MIX_SHIFT;
-    end
+    assign mix_sum    = g_mix_lvl[NUM_OSC_LOG2].node[0];
+    assign mix_scaled = mix_sum >>> MIX_SHIFT;
 
     assign audio_sig = mix_scaled[31:0];
 

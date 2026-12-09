@@ -76,6 +76,12 @@ void waveform_print(const Waveform * waveform);
 // Resamples from one waveform to another with a different length
 void waveform_resample(const Waveform * src, Waveform * const dst);
 
+// Hermite interpolation
+int16_t hermite_interp(int16_t val0, int16_t val1, int16_t val2, int16_t val3, u16 sample_offset);
+
+void waveform_write(const Waveform * src);
+
+
 // -- CONFIG REGISTERS --
 
 // The following list of definitions is credited to Jonathan Corbet, referenced from the offial datasheet.

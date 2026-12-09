@@ -35,7 +35,10 @@ static volatile int msg_ready = 0;
 static u8 rx_buf[UART_BYTE_NUM];
 
 static int16_t pixel_waveform_samples[NUM_COLS];
-static Waveform pixel_waveform = { .samples = pixel_waveform_samples, .length = NUM_COLS};
+static Waveform pixel_waveform 	= { .samples = pixel_waveform_samples, .length = NUM_COLS};
+
+static int16_t osc_waveform_samples[1024];
+static Waveform osc_waveform 	= { .samples = osc_waveform_samples, .length = 1024};
 
 void RecvHandler(void *ref, unsigned int bytes) {
     msg_ready = 1;
@@ -107,6 +110,9 @@ void handle_UART_msg(u8 msg_buf[UART_BYTE_NUM]) {
 		} else {
 			xil_printf("Waveform capture failed.");
 		}
+	} else if (rcv_char == 'r') {
+		waveform_resample(&pixel_waveform, &osc_waveform);
+		waveform_print(&osc_waveform);
 	} else if (rcv_char == '?') {
 		xil_printf("\r\n'w': +thresh \t\t's': -thresh \t\tSPACE: snapshot\r\n");
 	}
