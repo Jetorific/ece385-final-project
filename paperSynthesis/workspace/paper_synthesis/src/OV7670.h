@@ -10,7 +10,6 @@
 // -- DEFINES --
 
 #define IIC_BASE XPAR_AXI_IIC_0_BASEADDR
-#define CAM_BASE XPAR_CAMERA_CONTROLLER_0_S00_AXI_BASEADDR
 #define OV_ADDR  0x21                      // 7-bit
 
 #define IIC_IISR   		0x020
@@ -22,9 +21,14 @@
 #define SR_TXEMPTY 		0x80
 #define ISR_TXERR  		0x02
 
+#define CAM_BASE 		XPAR_CAMERA_CONTROLLER_0_S00_AXI_BASEADDR
 #define CAM_BRAM		0x400   // Byte offset to BRAM
 #define CAM_FRAME_C		0x004	// Byte offset to frame count
 #define CAM_SYNC		0x008	// Byte offset to camera sync
+
+#define OSC_BASE 		XPAR_OSCILLATOR_BANK_0_S00_AXI_BASEADDR
+#define OSC_WAVETABLE	0x2000	// Byte offset to wavetables
+#define OSC_WAVE_SIZE	0x800	// # of bytes dedicated to each wavetable
 
 #define NUM_COLS    	640		// VGA resolution
 #define NUM_ROWS		480		//  ...
@@ -79,7 +83,8 @@ void waveform_resample(const Waveform * src, Waveform * const dst);
 // Hermite interpolation
 int16_t hermite_interp(int16_t val0, int16_t val1, int16_t val2, int16_t val3, u16 sample_offset);
 
-void waveform_write(const Waveform * src);
+// Writes a waveform of size 1024 to the oscillator bank.
+int waveform_write(const Waveform * src, u8 channel);
 
 
 // -- CONFIG REGISTERS --

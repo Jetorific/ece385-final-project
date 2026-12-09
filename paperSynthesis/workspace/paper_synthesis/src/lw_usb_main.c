@@ -15,8 +15,6 @@
 #include <xuartlite.h>
 #include "xintc.h"
 
-#define OSC_BASE XPAR_OSCILLATOR_BANK_0_S00_AXI_BASEADDR
-
 extern HID_DEVICE hid_device;
 extern BYTE usb_error;				// set in transfer.c when USB_STATE_ERROR is entered
 extern BYTE last_usb_task_state;	// state the error happened in
@@ -113,8 +111,14 @@ void handle_UART_msg(u8 msg_buf[UART_BYTE_NUM]) {
 	} else if (rcv_char == 'r') {
 		waveform_resample(&pixel_waveform, &osc_waveform);
 		waveform_print(&osc_waveform);
+	} else if (rcv_char >= 48 && rcv_char <= 51) {
+		waveform_write(&osc_waveform, rcv_char - 48);
 	} else if (rcv_char == '?') {
-		xil_printf("\r\n'w': +thresh \t\t's': -thresh \t\tSPACE: snapshot\r\n");
+		xil_printf("\r\n'w': +thresh\r\n");
+		xil_printf("'s': -thresh\r\n");
+		xil_printf("SPACE: snapshot waveform\r\n");
+		xil_printf("'r': resample waveform\r\n");
+		xil_printf("0-3: record to channel\r\n");
 	}
 }
 

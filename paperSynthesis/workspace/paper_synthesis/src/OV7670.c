@@ -35,10 +35,24 @@ int16_t hermite_interp(int16_t val0, int16_t val1, int16_t val2, int16_t val3, u
 }
 
 // Memory map
-// 0x000	midi_data
-// 0x800	0x2000-0x3FFF
+// 0x000					midi_data
+// 0x800	0x2000-0x3FFF	wavetables
 
-void waveform_write(const Waveform * waveform) {}
+int waveform_write(const Waveform * waveform, u8 channel) {
+	if (waveform->wave_end - waveform->wave_start + 1 != 1024) {
+		xil_printf("Waveforms must be 1024 samples to be written to the oscillator bank.\r\n");
+		return 0;
+	}
+	for (int i = 0; i < 512; i++) {
+		int16_t sample0 = waveform->samples[i*2];
+		int16_t sample1 = waveform->samples[i*2 + 1];
+		u32 data		= ((u32)(u16)sample0 << 16) | (u16)sample1;
+
+		Xil_Out32(OSC_BASE + OSC_WAVETABLE + OSC_WAVE_SIZE*channel, data);
+	}
+	xil_printf("Written waveform to channel %d.\r\n", channel);
+	return 1;
+}
 
 void waveform_resample(const Waveform * src, Waveform * const dst) {
 	u16 src_nsamples 	= src->wave_end - src->wave_start;
