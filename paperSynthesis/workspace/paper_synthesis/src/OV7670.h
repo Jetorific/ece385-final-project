@@ -4,6 +4,7 @@
 
 #include "xil_types.h"
 #include "xparameters.h"
+#include <stdint.h>
 
 
 // -- DEFINES --
@@ -36,6 +37,13 @@ typedef struct {
 } CameraStatus;
 extern CameraStatus cam_status;
 
+typedef struct {
+	int16_t 	*samples;
+	const u16	length;
+	u16			wave_start;
+	u16			wave_end;
+} Waveform;
+
 // -- FUNCTION DECLARATIONS --
 
 // Transmit n bytes to the camera. Returns 1 on success, 0 on failure.
@@ -59,8 +67,14 @@ int OV7670_init(void);
 // Sets the status register in the camera controller IP.
 void set_status(CameraStatus status);
 
-// Takes a snapshot of the waveform being read from BRAM and prints it to the console.
-void waveform_snapshot(void);
+// Takes a snapshot of the waveform being read from BRAM. Returns 1 on success, 0 on failure.
+int waveform_snapshot(Waveform * const waveform);
+
+// Prints a waveform (of NUM_COLS) to the console.
+void waveform_print(const Waveform * waveform);
+
+// Resamples from one waveform to another with a different length
+void waveform_resample(const Waveform * src, Waveform * const dst);
 
 // -- CONFIG REGISTERS --
 

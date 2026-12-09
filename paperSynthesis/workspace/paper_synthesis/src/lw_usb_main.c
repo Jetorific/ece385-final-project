@@ -34,6 +34,9 @@ static XIntc Intc;
 static volatile int msg_ready = 0;
 static u8 rx_buf[UART_BYTE_NUM];
 
+static int16_t pixel_waveform_samples[NUM_COLS];
+static Waveform pixel_waveform = { .samples = pixel_waveform_samples, .length = NUM_COLS};
+
 void RecvHandler(void *ref, unsigned int bytes) {
     msg_ready = 1;
 }
@@ -99,7 +102,11 @@ void handle_UART_msg(u8 msg_buf[UART_BYTE_NUM]) {
 		cam_status.threshold -= 1;
 		set_status(cam_status);
 	} else if (rcv_char == ' ') {
-		waveform_snapshot();
+		if (waveform_snapshot(&pixel_waveform)) {
+			waveform_print(&pixel_waveform);
+		} else {
+			xil_printf("Waveform capture failed.");
+		}
 	} else if (rcv_char == '?') {
 		xil_printf("\r\n'w': +thresh \t\t's': -thresh \t\tSPACE: snapshot\r\n");
 	}
