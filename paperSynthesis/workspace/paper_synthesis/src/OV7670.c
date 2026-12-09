@@ -43,12 +43,13 @@ int waveform_write(const Waveform * waveform, u8 channel) {
 		xil_printf("Waveforms must be 1024 samples to be written to the oscillator bank.\r\n");
 		return 0;
 	}
+	const int16_t *src_arr	= waveform->samples + waveform->wave_start;
 	for (int i = 0; i < 512; i++) {
-		int16_t sample0 = waveform->samples[i*2];
-		int16_t sample1 = waveform->samples[i*2 + 1];
-		u32 data		= ((u32)(u16)sample0 << 16) | (u16)sample1;
+		int16_t sample0 = src_arr[i*2];
+		int16_t sample1 = src_arr[i*2 + 1];
+		u32 data		= ((u32)(u16)sample1 << 16) | (u16)sample0;
 
-		Xil_Out32(OSC_BASE + OSC_WAVETABLE + OSC_WAVE_SIZE*channel, data);
+		Xil_Out32(OSC_BASE + OSC_WAVETABLE + OSC_WAVE_SIZE*channel + i*4, data);
 	}
 	xil_printf("Written waveform to channel %d.\r\n", channel);
 	return 1;
@@ -150,7 +151,13 @@ int waveform_snapshot(Waveform * const waveform) {
 
         previous_frame_count = frame_count;
     }
-    xil_printf("Waveform captured.\r\n");
+    u16 nsamples = wave_end - wave_start + 1;
+    xil_printf("Waveform captured with %d samples. \r\n", nsamples);
+    if (nsamples < 100) {
+    	xil_printf("Not enough samples. Retrying in 10ms.");
+    	usleep(10000);
+    	return waveform_snapshot(waveform);
+    }
 
     waveform->wave_start 	= wave_start;
     waveform->wave_end 		= wave_end;

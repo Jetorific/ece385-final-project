@@ -87,15 +87,10 @@ void printMIDI (u32 data)
 	XGpio_DiscreteWrite(&Gpio_midi, 2, midi_toggle);
 }
 
-void handle_UART_msg(u8 msg_buf[UART_BYTE_NUM]) {
-	u8 rcv_char = msg_buf[0];
-	if (!rcv_char) {
-		return;
-	} else if (rcv_char == 0xD) {
-		xil_printf("\r\n");
-	}
-
-	xil_printf("%c", rcv_char);
+static int print_waveforms = 0;
+static u8 last_command;
+static int realtime_mode = 0;
+void parse_command(u8 rcv_char) {
 	if (rcv_char == 'w') {
 		cam_status.threshold += 1;
 		set_status(cam_status);
@@ -104,22 +99,62 @@ void handle_UART_msg(u8 msg_buf[UART_BYTE_NUM]) {
 		set_status(cam_status);
 	} else if (rcv_char == ' ') {
 		if (waveform_snapshot(&pixel_waveform)) {
-			waveform_print(&pixel_waveform);
+			if (print_waveforms) {
+				waveform_print(&pixel_waveform);
+			}
 		} else {
 			xil_printf("Waveform capture failed.");
 		}
 	} else if (rcv_char == 'r') {
 		waveform_resample(&pixel_waveform, &osc_waveform);
-		waveform_print(&osc_waveform);
+		if (print_waveforms) {
+			waveform_print(&osc_waveform);
+		}
 	} else if (rcv_char >= 48 && rcv_char <= 51) {
+		if (!waveform_snapshot(&pixel_waveform)) {return;};
+		waveform_resample(&pixel_waveform, &osc_waveform);
+		if (print_waveforms) {
+			waveform_print(&osc_waveform);
+		}
 		waveform_write(&osc_waveform, rcv_char - 48);
+	} else if (rcv_char == 'p') {
+		print_waveforms ^= 0x1;
+		print_waveforms &= 0x1;
+		xil_printf(print_waveforms ? "Waveform printing enabled.\r\n" : "Waveform printing disabled.\r\n");
+	} else if (rcv_char == 'l') {
+		realtime_mode ^= 0x1;
+		realtime_mode &= 0x1;
 	} else if (rcv_char == '?') {
-		xil_printf("\r\n'w': +thresh\r\n");
+		xil_printf("'w': +thresh\r\n");
 		xil_printf("'s': -thresh\r\n");
-		xil_printf("SPACE: snapshot waveform\r\n");
-		xil_printf("'r': resample waveform\r\n");
-		xil_printf("0-3: record to channel\r\n");
+		xil_printf("SPACE: Snapshot waveform\r\n");
+		xil_printf("'r': Resample waveform\r\n");
+		xil_printf("0-3: Snapshot, resample, and record to channel\r\n");
+		xil_printf("'p': Toggle waveform printing\r\n");
+		xil_printf("'l': Toggle realtime mode\r\n");
 	}
+	last_command = rcv_char;
+}
+
+static int retkey_flag = 0;
+void handle_UART_msg(u8 msg_buf[UART_BYTE_NUM]) {
+	u8 rcv_char = msg_buf[0];
+//	xil_printf("%x\r\n", rcv_char);
+	if (!rcv_char) {
+		return;
+	} else if (rcv_char == 0xD) {
+		if (!retkey_flag) {
+			retkey_flag = 1;
+			xil_printf("\r\n");
+			return;
+		} else {
+			rcv_char = last_command;
+		}
+	} else {
+		retkey_flag = 0;
+	}
+
+	parse_command(rcv_char);
 }
 
 int main() {
@@ -174,6 +209,10 @@ int main() {
 			handle_UART_msg(rx_buf);
 
 			XUartLite_Recv(&Uart, rx_buf, UART_BYTE_NUM);   // re-arm
+		}
+
+		if (realtime_mode) {
+			parse_command('0');
 		}
 
 		MAX3421E_Task();
