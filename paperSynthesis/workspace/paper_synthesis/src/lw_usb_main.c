@@ -173,8 +173,11 @@ int main() {
 
     init_platform();
     xil_printf("Hello World\r\n");
-    adsr_write(0x00000863, 0x0000000b, 0x73333332, 0x0000027, 0);
-    adsr_write(0x00000015, 0x00000004, 0x66666666, 0x00000011, 1);
+    adsr_write(10, 200, 100, 500, 0);	// Marimba
+    adsr_write(1000, 1000, 80, 1000, 2);	// Long attack
+    adsr_write(1000, 1000, 80, 1000, 4);	// Long attack
+    adsr_write(5, 1500, 0, 1500, 5);	// Short attack, long decay/release
+    adsr_write(3, 1000, 50, 300, 6);	// Short attack, short decay/release
 
 //    XGpio_Initialize(&Gpio_hex, XPAR_GPIO_USB_KEYCODE_DEVICE_ID);
 //   	XGpio_SetDataDirection(&Gpio_hex, 1, 0x00000000); //configure hex display GPIO

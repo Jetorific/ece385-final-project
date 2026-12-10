@@ -16,11 +16,64 @@ static inline int16_t clamp16(int64_t x) {
     return (int16_t)x;
 }
 
-void adsr_write(u32 attack, u32 decay, u32 sustain, u32 release, u8 channel) {
-	Xil_Out32(OSC_BASE + OSC_ENV_A + 4*channel, attack);
-	Xil_Out32(OSC_BASE + OSC_ENV_D + 4*channel, decay);
-	Xil_Out32(OSC_BASE + OSC_ENV_S + 4*channel, sustain);
-	Xil_Out32(OSC_BASE + OSC_ENV_R + 4*channel, release);
+// 0 -> 0
+// 1 -> 2
+// 2 -> 4
+// 3 -> 6
+// 4 -> 1
+// 5 -> 3
+// 6 -> 5
+// 7 -> 7
+
+#define ADSR_CLK_HZ        100000000ULL   // oscillator bank AXI clock
+#define ADSR_AMP_MAX       0x80000000ULL  // Q1.31 1.0, matches adsr.sv MAX
+#define ADSR_STEP_INSTANT  0xFFFFFFFFu    // same value as the AXI reset default
+
+// Calculates the multiplication constant factor to multiply the envelope by each clock in order to get a linear decay of 60 dB over time_ms
+static u32 adsr_ms_to_multiply_factor(u64 amplitude_span, u32 time_ms) {
+	if (time_ms == 0) return ADSR_STEP_INSTANT;
+	u64 cycles = (u64)time_ms * (ADSR_CLK_HZ / 1000);
+
+
+
+	u64 step   = (amplitude_span + cycles / 2) / cycles; // Round to nearest to get closest time, amplitude_span / cycles would be floor(amplitude_span / cycles) and would always underestimate
+	if (step == 0 && amplitude_span) step = 1;   // slowest rate the accumulator supports (~21.47 s for a full swing)
+	if (step > ADSR_STEP_INSTANT) step = ADSR_STEP_INSTANT;
+	return (u32)step;
+}
+
+// amplitude_span / (time_ms in clocks), rounded; 0 ms -> instant
+static u32 adsr_ms_to_step(u64 amplitude_span, u32 time_ms) {
+	if (time_ms == 0) return ADSR_STEP_INSTANT;
+	u64 cycles = (u64)time_ms * (ADSR_CLK_HZ / 1000);
+	u64 step   = (amplitude_span + cycles / 2) / cycles; // Round to nearest to get closest time, amplitude_span / cycles would be floor(amplitude_span / cycles) and would always underestimate
+	if (step == 0 && amplitude_span) step = 1;   // slowest rate the accumulator supports (~21.47 s for a full swing)
+	if (step > ADSR_STEP_INSTANT) step = ADSR_STEP_INSTANT;
+	return (u32)step;
+}
+
+
+// Channels 0-3: built-in tables (even ADSR slots). Channels 4-7: user-drawn tables (odd slots).
+// Slot = sw[15:13] in hardware.
+static u8 adsr_slot(u8 channel) {
+	return (channel < 4) ? (u8)(channel * 2) : (u8)((channel - 4) * 2 + 1);
+}
+
+// Times in milliseconds, sustain in percent of full amplitude (0-100).
+void adsr_write(u32 attack_ms, u32 decay_ms, u32 sustain_pct, u32 release_ms, u8 channel) {
+	if (sustain_pct > 100) sustain_pct = 100;
+	u64 sustain_level = ADSR_AMP_MAX * sustain_pct / 100;
+	u64 release_ref   = sustain_level ? sustain_level : ADSR_AMP_MAX;
+
+	u32 attack_step  = adsr_ms_to_step(ADSR_AMP_MAX, attack_ms);
+	u32 decay_step   = adsr_ms_to_step(ADSR_AMP_MAX - sustain_level, decay_ms);
+	u32 release_step = adsr_ms_to_step(release_ref, release_ms);
+
+	u8 slot = adsr_slot(channel);
+	Xil_Out32(OSC_BASE + OSC_ENV_A + 4*slot, attack_step);
+	Xil_Out32(OSC_BASE + OSC_ENV_D + 4*slot, decay_step);
+	Xil_Out32(OSC_BASE + OSC_ENV_S + 4*slot, (u32)sustain_level);
+	Xil_Out32(OSC_BASE + OSC_ENV_R + 4*slot, release_step);
 }
 
 int16_t hermite_interp(int16_t val0, int16_t val1, int16_t val2, int16_t val3, u16 sample_offset) {
@@ -148,11 +201,12 @@ int waveform_snapshot(Waveform * const waveform) {
     int cycles = 0;
     do {
     	vs = Xil_In32(CAM_BASE + CAM_SYNC) & 0x1;
-    	if (++cycles % 1000000 == 0) {
+    	if (cycles++ % 1000000 == 0) {
     		xil_printf("Waiting for VS...\r\n");
     	}
     } while (vs != 1);
-    xil_printf("VS: %d\t\tCycles: %d\r\n", vs, cycles);
+    xil_printf("VS: %d\t\tCycles: %d\r\nCapturing waveform.\r\n", vs, cycles);
+    Xil_Out32(CAM_BASE + CAM_CAPTURE, 0x1);
 
     const u32 MAGIC_SCALING_FACTOR 	= 65536/NUM_ROWS;	// Scaling 	[0, NUM_ROWS-1] to 	[0, 65535]
     const u32 MAGIC_SHIFT			= 32768;			// Shifting [0, 65535] 		to 	[-32768, 32767]
@@ -161,11 +215,11 @@ int waveform_snapshot(Waveform * const waveform) {
     previous_frame_count = Xil_In32(CAM_BASE + CAM_FRAME_C);
     for (int i = 0; i < NUM_COLS; i++) {
     	if (i < wave_start) {waveform->samples[i] = 0; continue;}
-    	frame_count = Xil_In32(CAM_BASE + CAM_FRAME_C);
-    	if (frame_count != previous_frame_count && i != 0) {
-    		xil_printf("Frame advanced during reading\r\n");
-    		return 0;
-    	}
+//    	frame_count = Xil_In32(CAM_BASE + CAM_FRAME_C);
+//    	if (frame_count != previous_frame_count && i != 0) {
+//    		xil_printf("Frame advanced during reading at column %d.\r\n", i);
+//    		return 0;
+//    	}
         val = Xil_In32(CAM_BASE + CAM_BRAM + (i * 4));
         num_pixels = (val >> 17) & 0x000001FF;	// 9 bits
         pos_sum = val & 0x0001FFFF;				// 17 bits
@@ -173,7 +227,7 @@ int waveform_snapshot(Waveform * const waveform) {
         	avg_pos = 0;
         } else if (num_pixels) {
         	// Need to rescale without losing information.
-        	Xil_Out32(CAM_BASE + CAM_BRAM + 4*i, pos_sum/num_pixels);
+        	Xil_Out32(CAM_BASE + CAM_BRAM + 4*i, pos_sum / num_pixels);
             avg_pos = (int32_t)(MAGIC_SHIFT - pos_sum * MAGIC_SCALING_FACTOR / num_pixels);
         } else {
             avg_pos = 0;
@@ -185,8 +239,10 @@ int waveform_snapshot(Waveform * const waveform) {
 
         previous_frame_count = frame_count;
     }
+
     u16 nsamples = wave_end - wave_start + 1;
     xil_printf("Waveform captured with %d samples. \r\n", nsamples);
+    Xil_Out32(CAM_BASE + CAM_CAPTURE, 0x0);
     if (nsamples < 100) {
     	xil_printf("Not enough samples. Retrying in 10ms.");
     	usleep(10000);
@@ -362,6 +418,6 @@ int cfg(const char *msg, u8 reg, u8 val, u8 mask) {
 // Sets the status register in the camera controller IP.
 void set_status(CameraStatus status) {
     u32 status_reg = ((u32)status.overlay << 8) | status.threshold;
-    Xil_Out32(CAM_BASE + 0x00, status_reg);
+    Xil_Out32(CAM_BASE + CAM_STATUS, status_reg);
     xil_printf("Programmed camera status register: %04x\r\n", status_reg);
 }

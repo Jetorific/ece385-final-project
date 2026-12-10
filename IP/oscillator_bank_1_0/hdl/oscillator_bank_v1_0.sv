@@ -1,6 +1,6 @@
 `timescale 1 ns / 1 ps
 
-module oscillator_bank_v1_0 #(
+ module oscillator_bank_v1_0 #(
     // Users to add parameters here
     parameter int NUM_OSCILLATORS = 4,
 

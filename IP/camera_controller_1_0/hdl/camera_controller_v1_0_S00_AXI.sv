@@ -13,12 +13,13 @@ module camera_controller_v1_0_S00_AXI #(
     output logic [7:0]                          threshold,
     output logic                                overlay_mask,
     output logic                                reset_frame_count,
+    output logic                                capture_image,
     input  logic [31:0]                         frame_count,
     input  logic                                vs,
     input  logic                                hs,
     
-    output logic [9:0]                          bram_addr,
-    input  logic [25:0]                         bram_data,
+    output logic [9:0]                          tc_addr,
+    input  logic [25:0]                         tc_data,
 
     output logic [9:0]                          wd_addr,
     output logic [8:0]                          wd_data,
@@ -188,14 +189,14 @@ module camera_controller_v1_0_S00_AXI #(
         if (!S_AXI_ARESETN) begin
             axi_arready <= 1'b0;
             axi_araddr  <= '0;
-            bram_addr   <= '0;
+            tc_addr   <= '0;
         end else if (!axi_arready && S_AXI_ARVALID && !axi_rvalid && rvalid_state == RVALID_NO) begin   // Only latch new address if not currently processing last request
             axi_arready <= 1'b1;
             axi_araddr  <= S_AXI_ARADDR;
             // Get address from current signal instead of rd_idx, which will be stale
             // i.e. BRAM needs a whole cycle to read from the address, and rd_idx is
             //  not updated until the next cycle. Updating bram_addr always is okay.
-            bram_addr <= 10'(S_AXI_ARADDR[ADDR_LSB +: IDX_WIDTH] - BRAM_BASE_IDX);
+            tc_addr <= 10'(S_AXI_ARADDR[ADDR_LSB +: IDX_WIDTH] - BRAM_BASE_IDX);
         end else begin
             axi_arready <= 1'b0;
         end
@@ -248,7 +249,7 @@ module camera_controller_v1_0_S00_AXI #(
                     reg_data_out = slv_reg[rd_idx[3:0]];
             endcase
         end else if (rd_is_bram) begin
-            reg_data_out = {6'b0, bram_data};   // Return the value from BRAM
+            reg_data_out = {6'b0, tc_data};   // Return the value from BRAM
         end else begin
             reg_data_out = '0;                  // Return 0 otherwise
         end
@@ -268,6 +269,7 @@ module camera_controller_v1_0_S00_AXI #(
         // xxxxxxxx xxxxxxxx xxxxxxxO TTTTTTTT
         threshold           = slv_reg[0][7:0];
         overlay_mask        = slv_reg[0][8];
+        capture_image       = slv_reg[3][0];
         reset_frame_count   = !S_AXI_ARESETN;
     end
 

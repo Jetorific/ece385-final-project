@@ -35,3 +35,10 @@ platform config -updatehw {X:/Xilinx/VivadoProjects/final-project/paperSynthesis
 platform clean
 platform config -updatehw {X:/Xilinx/VivadoProjects/final-project/paperSynthesis/paper_synth_top.xsa}
 platform clean
+platform config -updatehw {X:/Xilinx/VivadoProjects/final-project/paperSynthesis/paper_synth_top.xsa}
+platform clean
+platform generate
+platform active {paper_synth_top}
+platform config -updatehw {X:/Xilinx/VivadoProjects/final-project/paperSynthesis/paper_synth_top.xsa}
+platform clean
+platform generate

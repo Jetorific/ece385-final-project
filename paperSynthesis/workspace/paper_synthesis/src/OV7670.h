@@ -22,17 +22,19 @@
 #define ISR_TXERR  		0x02
 
 #define CAM_BASE 		XPAR_CAMERA_CONTROLLER_0_S00_AXI_BASEADDR
-#define CAM_BRAM		0x400   // Byte offset to BRAM
-#define CAM_FRAME_C		0x004	// Byte offset to frame count
-#define CAM_SYNC		0x008	// Byte offset to camera sync
+#define CAM_STATUS		0x000	// Byte offset to status register			(RW)
+#define CAM_BRAM		0x400   // Byte offset to BRAM						(RW)
+#define CAM_FRAME_C		0x004	// Byte offset to frame count				(R)
+#define CAM_SYNC		0x008	// Byte offset to camera sync				(R)
+#define CAM_CAPTURE		0x00C	// Byte offset to capture image				(RW)
 
 #define OSC_BASE 		XPAR_OSCILLATOR_BANK_0_S00_AXI_BASEADDR
-#define OSC_WAVETABLE	0x2000	// Byte offset to wavetables
+#define OSC_WAVETABLE	0x2000	// Byte offset to wavetables				(W)
 #define OSC_WAVE_SIZE	0x800	// # of bytes dedicated to each wavetable
-#define OSC_ENV_A		0x020	// Byte offset to attack registers
-#define OSC_ENV_D		0x040	// Byte offset to decay registers
-#define OSC_ENV_S		0x060	// Byte offset to sustain registers
-#define OSC_ENV_R		0x080	// Byte offset to r registers
+#define OSC_ENV_A		0x020	// Byte offset to attack registers			(RW)
+#define OSC_ENV_D		0x040	// Byte offset to decay registers			(RW)
+#define OSC_ENV_S		0x060	// Byte offset to sustain registers			(RW)
+#define OSC_ENV_R		0x080	// Byte offset to r registers				(RW)
 
 #define NUM_COLS    	640		// VGA resolution
 #define NUM_ROWS		480		//  ...

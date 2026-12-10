@@ -51,6 +51,7 @@ module camera_controller_v1_0 #(
     logic           overlay_mask;
     logic [31:0]    frame_count;
     logic           reset_frame_count;
+    logic           capture_image;
     
     logic [17:0] fb_addra;      // Indexing 153600 vertically-merged pixels
     logic [7:0]  fb_wr_data;    // 9 bits per "pixeL"
@@ -218,7 +219,7 @@ module camera_controller_v1_0 #(
                     end else begin
                         tc_wr_addr <= x;
                         tc_wra_data <= {threshold_count[25:17] + {8'b0, pixel_masked}, threshold_count[16:0] + (pixel_masked ? {7'b0, y} : 17'b0)};
-                        tc_wea <= 1'b1;
+                        tc_wea <= ~capture_image;
                     end
                     
                     // Frame buffer shenanigans
@@ -299,11 +300,12 @@ module camera_controller_v1_0 #(
         .overlay_mask(overlay_mask),
         .reset_frame_count(reset_frame_count),
         .frame_count(frame_count),
+        .capture_image(capture_image),
         .vs(vs_f),
         .hs(hs_now),
         
-        .bram_addr(tc_addrb),
-        .bram_data(tc_rdb_data),
+        .tc_addr(tc_addrb),
+        .tc_data(tc_rdb_data),
 
         .wd_addr  (wd_addra),
         .wd_data  (wd_wr_data),
