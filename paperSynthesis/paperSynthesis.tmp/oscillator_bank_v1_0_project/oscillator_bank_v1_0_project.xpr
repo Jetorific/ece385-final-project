@@ -6,7 +6,7 @@
 <Project Version="7" Minor="61" Path="x:/xilinx/vivadoprojects/final-project/papersynthesis/papersynthesis.tmp/oscillator_bank_v1_0_project/oscillator_bank_v1_0_project.xpr">
   <DefaultLaunch Dir="$PRUNDIR"/>
   <Configuration>
-    <Option Name="Id" Val="ba575caabd87446483f69442db35dcb0"/>
+    <Option Name="Id" Val="4f9f84a5afe44278afce91a40f3cdcdf"/>
     <Option Name="Part" Val="xc7s50csga324-1"/>
     <Option Name="CompiledLibDir" Val="$PCACHEDIR/compile_simlib"/>
     <Option Name="CompiledLibDirXSim" Val=""/>
@@ -102,6 +102,7 @@
       </File>
       <File Path="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/oscillator_bank_1_0/hdl/ADSR.sv">
         <FileInfo>
+          <Attr Name="Library" Val=""/>
           <Attr Name="UsedIn" Val="synthesis"/>
           <Attr Name="UsedIn" Val="implementation"/>
           <Attr Name="UsedIn" Val="simulation"/>
