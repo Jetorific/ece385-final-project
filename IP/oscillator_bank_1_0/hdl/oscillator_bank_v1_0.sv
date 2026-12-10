@@ -328,6 +328,15 @@ module oscillator_bank_v1_0 #(
         end
     endgenerate
     
+    
+      localparam int MIX_SHIFT = NUM_OSC_LOG2;
+    localparam int MIX_WIDTH = 32 + MIX_SHIFT;  // log2(NUM_OSCILLATORS) growth bits so the sum can't overflow
+
+    logic signed [MIX_WIDTH-1:0] mix_sum;
+    logic signed [MIX_WIDTH-1:0] mix_accumulator;
+    logic signed [MIX_WIDTH-1:0] mix_scaled;
+
+    
     // Pipelining for wavetable reads
     logic [10+$clog2(NUM_WAVETABLES):0] rd_addr_q;
     logic [8+$clog2(USER_NUM_WAVETABLES):0] rd_addr_user_q;
@@ -382,6 +391,12 @@ module oscillator_bank_v1_0 #(
         end else begin
             // Stage 2: update oscillator with new sample
             osc_sample[idx_q1] <= rd_data; // Implement linear or hermite interpolation later
+            if (idx_q1 == 0) begin
+                mix_sum <= mix_accumulator;
+                mix_accumulator <= rd_data;
+            end else begin
+                mix_accumulator <= mix_accumulator + rd_data;
+            end
             
             if (osc_switcher == NUM_OSCILLATORS-1)
                 osc_switcher <= 'b0;
@@ -390,37 +405,8 @@ module oscillator_bank_v1_0 #(
         end
     end
 
-        localparam int MIX_SHIFT = NUM_OSC_LOG2;
-    localparam int MIX_WIDTH = 32 + MIX_SHIFT;  // log2(NUM_OSCILLATORS) growth bits so the sum can't overflow
 
-    logic signed [MIX_WIDTH-1:0] mix_sum;
-    logic signed [MIX_WIDTH-1:0] mix_scaled;
-
-    // Binary adder tree (requires NUM_OSCILLATORS to be a power of 2).
-    // Level 0 holds the 32-bit voices; each level has half as many nodes and is 1 bit wider.
-    generate
-        for (genvar lvl = 0; lvl <= NUM_OSC_LOG2; lvl++) begin : g_mix_lvl
-            localparam int N  = NUM_OSCILLATORS >> lvl;  // nodes at this level
-            localparam int NW = 32 + lvl;                // node width at this level
-
-            logic signed [NW-1:0] node [N];
-
-            for (genvar j = 0; j < N; j++) begin : g_node
-                if (lvl == 0) begin : g_leaf
-                    assign node[j] = osc_audio[j];
-                end else begin : g_add
-                    // Signed operands are sign-extended to NW before the add
-                    assign node[j] = g_mix_lvl[lvl-1].node[2*j]
-                                   + g_mix_lvl[lvl-1].node[2*j+1];
-                end
-            end
-        end
-    endgenerate
-
-    assign mix_sum    = g_mix_lvl[NUM_OSC_LOG2].node[0];
-    assign mix_scaled = mix_sum >>> MIX_SHIFT;
-
-    assign audio_sig = mix_scaled[31:0];
+    assign audio_sig = mix_sum[MIX_WIDTH-1-1:MIX_SHIFT-1];
 
     logic signed [31:0] audio_mix_q;   // registered mixed sample
     (* ASYNC_REG = "TRUE" *) logic [2:0] req_sync; // Prevent unwanted optimizations for the CDC (Clock Domain Crossing)
