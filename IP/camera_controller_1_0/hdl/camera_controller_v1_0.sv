@@ -99,6 +99,26 @@ module camera_controller_v1_0 #(
         .enb(1'b1),
         .web(1'b0)
     );
+    
+    logic [9:0] wd_addra;       // Indexing 640 columns
+    logic [8:0] wd_wr_data;     // 9 bits of data per column
+    logic       wd_wea;
+    
+    logic [9:0] wd_addrb;
+    logic [8:0] wd_rd_data;
+    
+    blk_mem_gen_2 waveform_disp (
+        .addra(wd_addra),
+        .clka(s00_axi_aclk),
+        .dina(wd_wr_data),
+        .ena(1'b1),
+        .wea(wd_wea),
+        
+        .addrb(wd_addrb),
+        .clkb(clk),
+        .doutb(wd_rd_data),
+        .enb(1'b1)
+    );
 
     // Add user logic here
     
