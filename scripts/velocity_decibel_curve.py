@@ -24,7 +24,8 @@ for velocity in range(128):
         code = 0
     else:
         db = (velocity - 127) * DB_PER_STEP
-        gain = 10.0 ** (db / 20.0)
+        # gain = 10.0 ** (db / 20.0)
+        gain = (velocity / 127) ** 2 # Try squared curve rather than linear dB curve
         code = min(round(gain * FULL_SCALE), MAX_CODE)
     gains.append(code)
     print(f"{velocity:3d}: {db:7.1f} dB -> 0x{code:04X} ({code / FULL_SCALE:.6f})")

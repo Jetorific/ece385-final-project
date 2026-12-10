@@ -269,7 +269,7 @@
         <spirit:parameters>
           <spirit:parameter>
             <spirit:name>viewChecksum</spirit:name>
-            <spirit:value>eebfb88e</spirit:value>
+            <spirit:value>8fa4dd3c</spirit:value>
           </spirit:parameter>
         </spirit:parameters>
       </spirit:view>
@@ -288,7 +288,7 @@
         <spirit:parameters>
           <spirit:parameter>
             <spirit:name>viewChecksum</spirit:name>
-            <spirit:value>eebfb88e</spirit:value>
+            <spirit:value>8fa4dd3c</spirit:value>
           </spirit:parameter>
         </spirit:parameters>
       </spirit:view>
@@ -751,6 +751,10 @@
         <spirit:userFileType>CELL_NAME_user_wavetables</spirit:userFileType>
       </spirit:file>
       <spirit:file>
+        <spirit:name>hdl/ADSR.sv</spirit:name>
+        <spirit:fileType>systemVerilogSource</spirit:fileType>
+      </spirit:file>
+      <spirit:file>
         <spirit:name>src/oscillator.sv</spirit:name>
         <spirit:fileType>systemVerilogSource</spirit:fileType>
       </spirit:file>
@@ -793,7 +797,7 @@
       <spirit:file>
         <spirit:name>hdl/oscillator_bank_v1_0.sv</spirit:name>
         <spirit:fileType>systemVerilogSource</spirit:fileType>
-        <spirit:userFileType>CHECKSUM_af77f108</spirit:userFileType>
+        <spirit:userFileType>CHECKSUM_fd5aace3</spirit:userFileType>
       </spirit:file>
     </spirit:fileSet>
     <spirit:fileSet>
@@ -812,6 +816,10 @@
         <spirit:name>src/blk_mem_gen_0_1/blk_mem_gen_0.xci</spirit:name>
         <spirit:userFileType>xci</spirit:userFileType>
         <spirit:userFileType>CELL_NAME_user_wavetables</spirit:userFileType>
+      </spirit:file>
+      <spirit:file>
+        <spirit:name>hdl/ADSR.sv</spirit:name>
+        <spirit:fileType>systemVerilogSource</spirit:fileType>
       </spirit:file>
       <spirit:file>
         <spirit:name>src/oscillator.sv</spirit:name>
@@ -991,14 +999,14 @@
       <xilinx:xpmLibraries>
         <xilinx:xpmLibrary>XPM_MEMORY</xilinx:xpmLibrary>
       </xilinx:xpmLibraries>
-      <xilinx:coreRevision>18</xilinx:coreRevision>
-      <xilinx:coreCreationDateTime>2026-12-10T05:18:15Z</xilinx:coreCreationDateTime>
+      <xilinx:coreRevision>20</xilinx:coreRevision>
+      <xilinx:coreCreationDateTime>2026-12-10T06:24:26Z</xilinx:coreCreationDateTime>
     </xilinx:coreExtensions>
     <xilinx:packagingInfo>
       <xilinx:xilinxVersion>2022.2</xilinx:xilinxVersion>
       <xilinx:checksum xilinx:scope="busInterfaces" xilinx:value="7a63f3fc"/>
       <xilinx:checksum xilinx:scope="memoryMaps" xilinx:value="ed1368d5"/>
-      <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="f17559e8"/>
+      <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="90783ca2"/>
       <xilinx:checksum xilinx:scope="ports" xilinx:value="9674ece0"/>
       <xilinx:checksum xilinx:scope="hdlParameters" xilinx:value="ba163eac"/>
       <xilinx:checksum xilinx:scope="parameters" xilinx:value="0fc74ed9"/>

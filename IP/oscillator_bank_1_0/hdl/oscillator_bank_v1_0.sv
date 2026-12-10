@@ -383,7 +383,7 @@ module oscillator_bank_v1_0 #(
     endgenerate
     
     
-      localparam int MIX_SHIFT = NUM_OSC_LOG2;
+    localparam int MIX_SHIFT = NUM_OSC_LOG2;
     localparam int MIX_WIDTH = 32 + MIX_SHIFT;  // log2(NUM_OSCILLATORS) growth bits so the sum can't overflow
 
     logic signed [MIX_WIDTH-1:0] mix_sum;
