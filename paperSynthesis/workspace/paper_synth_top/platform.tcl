@@ -26,3 +26,4 @@ platform generate
 platform config -updatehw {X:/Xilinx/VivadoProjects/final-project/paperSynthesis/paper_synth_top.xsa}
 platform config -updatehw {X:/Xilinx/VivadoProjects/final-project/paperSynthesis/paper_synth_top.xsa}
 platform config -updatehw {X:/Xilinx/VivadoProjects/final-project/paperSynthesis/paper_synth_top.xsa}
+platform config -updatehw {X:/Xilinx/VivadoProjects/final-project/paperSynthesis/paper_synth_top.xsa}
