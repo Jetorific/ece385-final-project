@@ -240,7 +240,12 @@ module oscillator_bank_v1_0 #(
     logic [NUM_OSC_LOG2-1:0] freelist_previous;
     logic [NUM_OSC_LOG2-1:0] freelist_oldhead;
     logic [NUM_OSC_LOG2-1:0] freelist_previous2;
-    
+
+    logic                    free_sel_valid, free_sel_valid_q, free_sel_valid_qq;
+    logic [NUM_OSC_LOG2-1:0] free_sel_idx, free_sel_idx_q;
+    logic [NUM_OSC_LOG2-1:0] stage2_oldhead;
+    logic                    freelist_changed_q;  // Freelist was modified last cycle, stage 2 helpers are stale
+
     always_comb begin
         // freelist drivers
         allocate_request =
@@ -253,32 +258,54 @@ module oscillator_bank_v1_0 #(
             note_off_event_q &&
             match_found_q;
 
-        // Free one finished oscillator per cycle, only when no note-on is being matched or handled
-        // (match_found is pipelined, so freeing during the match cycle could retrigger a freed voice)
-        free_request = 1'b0;
-        freelist_freethis = '0;
-        if (!note_on_event && !note_on_event_q) begin
-            for (int i = NUM_OSCILLATORS-1; i >= 0; i--) begin
-                if (free_pending[i]) begin
-                    free_request = 1'b1;
-                    freelist_freethis = NUM_OSC_LOG2'(i);
-                end
+        // Pick the lowest pending oscillator to free (registered below, stage 1)
+        free_sel_valid = 1'b0;
+        free_sel_idx   = '0;
+        for (int i = NUM_OSCILLATORS-1; i >= 0; i--) begin
+            if (free_pending[i]) begin
+                free_sel_valid = 1'b1;
+                free_sel_idx   = NUM_OSC_LOG2'(i);
             end
         end
-        
-        // Helper variables
-        freelist_previous = freelist_prev[freelist_freethis];
-        freelist_following = freelist_next[freelist_freethis];
-        freelist_oldhead =
-            (freelist_freethis == freelist_head)
-            ? freelist_following
-            : freelist_head;
-        freelist_previous2 =
-            (freelist_oldhead == freelist_following)
-            ? freelist_previous
-            : freelist_prev[freelist_oldhead];
+
+        // Stage 3: commit the free using the registered helpers. Skip if the freelist changed since the
+        // helpers were looked up, the voice was retriggered, or a note-on is being matched/handled
+        // (match_found is pipelined, so freeing during the match cycle could retrigger a freed voice).
+        free_request =
+            free_sel_valid_qq &&
+            free_pending[freelist_freethis] &&
+            !freelist_changed_q &&
+            !note_on_event &&
+            !note_on_event_q;
     end
-    
+
+    // Free path pipeline for timing (frees are rare, a few cycles of latency is fine)
+    //   stage 1: register selected oscillator, stage 2: register its freelist neighbors
+    always_ff @(posedge Clk) begin
+        if (reset) begin
+            free_sel_valid_q   <= 1'b0;
+            free_sel_valid_qq  <= 1'b0;
+            freelist_changed_q <= 1'b0;
+        end else begin
+            free_sel_valid_q   <= free_sel_valid;
+            free_sel_valid_qq  <= free_sel_valid_q;
+            freelist_changed_q <= allocate_request || free_request;
+        end
+        free_sel_idx_q     <= free_sel_idx;
+        freelist_freethis  <= free_sel_idx_q;
+        freelist_previous  <= freelist_prev[free_sel_idx_q];
+        freelist_following <= freelist_next[free_sel_idx_q];
+        freelist_oldhead   <= stage2_oldhead;
+        freelist_previous2 <=
+            (stage2_oldhead == freelist_next[free_sel_idx_q])
+            ? freelist_prev[free_sel_idx_q]
+            : freelist_prev[stage2_oldhead];
+    end
+    assign stage2_oldhead =
+        (free_sel_idx_q == freelist_head)
+        ? freelist_next[free_sel_idx_q]
+        : freelist_head;
+
     always_ff @(posedge Clk) begin
         if (reset) begin
             freelist_head <= 'b0;
