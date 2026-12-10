@@ -86,6 +86,8 @@ int16_t hermite_interp(int16_t val0, int16_t val1, int16_t val2, int16_t val3, u
 // Writes a waveform of size 1024 to the oscillator bank.
 int waveform_write(const Waveform * src, u8 channel);
 
+// Normalizes a waveform by removing DC offset and maximizing peaks.
+void waveform_normalize(Waveform * const waveform);
 
 // -- CONFIG REGISTERS --
 

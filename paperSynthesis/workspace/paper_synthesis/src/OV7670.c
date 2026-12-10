@@ -43,7 +43,7 @@ int waveform_write(const Waveform * waveform, u8 channel) {
 		xil_printf("Waveforms must be 1024 samples to be written to the oscillator bank.\r\n");
 		return 0;
 	}
-	const int16_t *src_arr	= waveform->samples + waveform->wave_start;
+	const int16_t * src_arr	= waveform->samples + waveform->wave_start;
 	for (int i = 0; i < 512; i++) {
 		int16_t sample0 = src_arr[i*2];
 		int16_t sample1 = src_arr[i*2 + 1];
@@ -55,10 +55,36 @@ int waveform_write(const Waveform * waveform, u8 channel) {
 	return 1;
 }
 
+void waveform_normalize(Waveform * const waveform) {
+    const u16 nsamples = waveform->wave_end - waveform->wave_start + 1;
+    int16_t * const src_arr = waveform->samples + waveform->wave_start;
+
+    int64_t sum = 0;
+    int16_t min = INT16_MAX;
+    int16_t max = INT16_MIN;
+
+    for (int i = 0; i < nsamples; i++) {
+        const int16_t val = src_arr[i];
+        sum += val;
+        if (val < min) min = val;
+        if (val > max) max = val;
+    }
+
+    const int32_t avg = (int32_t)(sum / nsamples);
+    const int32_t pos_peak = (int32_t)max - avg;
+    const int32_t neg_peak = avg - (int32_t)min;
+    const int32_t peak = pos_peak > neg_peak ? pos_peak : neg_peak;
+
+    for (uint32_t i = 0; i < nsamples; ++i) {
+        const int32_t centered = (int32_t)src_arr[i] - avg;
+        src_arr[i] = (peak == 0) ? 0 : (int16_t)((centered * (int32_t)INT16_MAX) / peak);
+    }
+}
+
 void waveform_resample(const Waveform * src, Waveform * const dst) {
-	u16 src_nsamples 	= src->wave_end - src->wave_start;
-	u16 dst_nsamples 	= dst->length;
-	int16_t *src_arr	= src->samples + src->wave_start;
+	const u16 src_nsamples 	= src->wave_end - src->wave_start + 1;
+	const u16 dst_nsamples 	= dst->length;
+	const int16_t * src_arr	= src->samples + src->wave_start;
 	dst->wave_start 	= 0;
 	dst->wave_end 		= dst_nsamples-1;
 

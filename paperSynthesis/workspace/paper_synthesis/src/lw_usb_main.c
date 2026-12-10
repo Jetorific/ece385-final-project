@@ -113,6 +113,7 @@ void parse_command(u8 rcv_char) {
 	} else if (rcv_char >= 48 && rcv_char <= 51) {
 		if (!waveform_snapshot(&pixel_waveform)) {return;};
 		waveform_resample(&pixel_waveform, &osc_waveform);
+		waveform_normalize(&osc_waveform);
 		if (print_waveforms) {
 			waveform_print(&osc_waveform);
 		}
@@ -124,14 +125,25 @@ void parse_command(u8 rcv_char) {
 	} else if (rcv_char == 'l') {
 		realtime_mode ^= 0x1;
 		realtime_mode &= 0x1;
+	} else if (rcv_char == 'c') {
+		xil_printf("initializing OV7670...\r\n");
+			OV7670_init();
+	} else if (rcv_char == 'n') {
+		xil_printf("Normalizing resampled waveform.\r\n");
+		waveform_normalize(&osc_waveform);
+		if (print_waveforms) {
+			waveform_print(&osc_waveform);
+		}
 	} else if (rcv_char == '?') {
 		xil_printf("'w': +thresh\r\n");
 		xil_printf("'s': -thresh\r\n");
 		xil_printf("SPACE: Snapshot waveform\r\n");
 		xil_printf("'r': Resample waveform\r\n");
-		xil_printf("0-3: Snapshot, resample, and record to channel\r\n");
+		xil_printf("0-3: Snapshot, resample, normalize, and record to channel\r\n");
 		xil_printf("'p': Toggle waveform printing\r\n");
 		xil_printf("'l': Toggle realtime mode\r\n");
+		xil_printf("'c': Reinitialize camera\r\n");
+		xil_printf("'n': Normalize resampled waveform\r\n");
 	}
 	last_command = rcv_char;
 }
