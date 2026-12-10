@@ -67,6 +67,11 @@ module oscillator_bank_v1_0 #(
     logic [31:0] bram_data;
     logic [3:0]  bram_strb;
 
+    // ADSR parameter registers, 8 of each, selected by sw[15:13] (same bits as wavetable select)
+    logic [7:0][31:0] attack_steps, decay_steps, sustain_levels, release_steps;
+    logic [2:0] adsr_sel;
+    assign adsr_sel = sw[15:13];
+
     oscillator_bank_v1_0_S00_AXI #(
         .C_S_AXI_DATA_WIDTH(C_S00_AXI_DATA_WIDTH),
         .C_S_AXI_ADDR_WIDTH(C_S00_AXI_ADDR_WIDTH)
@@ -76,6 +81,10 @@ module oscillator_bank_v1_0 #(
         .bram_addr(bram_addr),
         .bram_data_out(bram_data),
         .bram_strb(bram_strb),
+        .attack_steps(attack_steps),
+        .decay_steps(decay_steps),
+        .sustain_levels(sustain_levels),
+        .release_steps(release_steps),
 
         .S_AXI_ACLK    (s00_axi_aclk),
         .S_AXI_ARESETN (s00_axi_aresetn),
@@ -123,6 +132,9 @@ module oscillator_bank_v1_0 #(
     logic [15:0] voice_velocity [0:NUM_OSCILLATORS-1];
     logic [3:0] voice_channel  [0:NUM_OSCILLATORS-1];
     logic [23:0] count_increment [0:NUM_OSCILLATORS-1];
+    logic        voice_gate     [0:NUM_OSCILLATORS-1]; // High while note is held
+    logic [NUM_OSCILLATORS-1:0] osc_free;               // One-cycle pulse from oscillator when release finishes
+    logic [NUM_OSCILLATORS-1:0] free_pending;           // Release finished, waiting for freelist
     
     logic [31:0] counter [0:NUM_OSCILLATORS-1];
     logic signed [15:0] osc_sample [0:NUM_OSCILLATORS-1];
@@ -220,6 +232,7 @@ module oscillator_bank_v1_0 #(
     
     // freelist logic
     logic allocate_request;
+    logic release_request;
     logic free_request;
     logic update_existing_request;
     
@@ -237,10 +250,22 @@ module oscillator_bank_v1_0 #(
         update_existing_request =
             note_on_event_q &&
             match_found_q;
-        free_request =
+        release_request =
             note_off_event_q &&
             match_found_q;
-        freelist_freethis = match_index_q;
+
+        // Free one finished oscillator per cycle, only when no note-on is being matched or handled
+        // (match_found is pipelined, so freeing during the match cycle could retrigger a freed voice)
+        free_request = 1'b0;
+        freelist_freethis = '0;
+        if (!note_on_event && !note_on_event_q) begin
+            for (int i = NUM_OSCILLATORS-1; i >= 0; i--) begin
+                if (free_pending[i]) begin
+                    free_request = 1'b1;
+                    freelist_freethis = NUM_OSC_LOG2'(i);
+                end
+            end
+        end
         
         // Helper variables
         freelist_previous = freelist_prev[freelist_freethis];
@@ -284,6 +309,22 @@ module oscillator_bank_v1_0 #(
         end
     end
     
+    // Track oscillators that finished release. A retrigger cancels a pending free.
+    always_ff @(posedge Clk) begin
+        if (reset)
+            free_pending <= '0;
+        else begin
+            for (int i = 0; i < NUM_OSCILLATORS; i++) begin
+                if (update_existing_request && match_index_q == i)
+                    free_pending[i] <= 1'b0;
+                else if (osc_free[i])
+                    free_pending[i] <= 1'b1;
+                else if (free_request && freelist_freethis == i)
+                    free_pending[i] <= 1'b0;
+            end
+        end
+    end
+
     // MIDI control logic
     always_ff @(posedge Clk) begin
         if (reset) begin
@@ -291,6 +332,7 @@ module oscillator_bank_v1_0 #(
                 voice_note[i]     <= '0;
                 voice_velocity[i] <= '0;
                 voice_channel[i]  <= '0;
+                voice_gate[i]     <= 1'b0;
             end
     
         end else begin
@@ -299,13 +341,19 @@ module oscillator_bank_v1_0 #(
                 voice_velocity[freelist_head]   <= velocity_gain[incoming_velocity_q[6:0]];
                 voice_channel[freelist_head]    <= incoming_channel_q;
                 count_increment[freelist_head]  <= midi_rom[incoming_note_q]; // Update count increment only when new note is allocated
-                
+                voice_gate[freelist_head]       <= 1'b1;
+
             end else if (update_existing_request) begin
                 voice_velocity[match_index_q] <= velocity_gain[incoming_velocity_q[6:0]];
+                voice_gate[match_index_q]     <= 1'b1;  // Retrigger attack from current level
 
-            end else if (free_request) begin
-                voice_velocity[match_index_q] <= 16'h0000;
-                count_increment[match_index_q]  <= 'b0; // Stop counter from running while note is off
+            end else if (release_request) begin
+                voice_gate[match_index_q]     <= 1'b0;  // Start release, oscillator frees itself when done
+            end
+
+            if (free_request) begin
+                voice_velocity[freelist_freethis]  <= 16'h0000;
+                count_increment[freelist_freethis] <= 'b0; // Stop counter from running while oscillator is free
             end
         end
     end
@@ -321,8 +369,14 @@ module oscillator_bank_v1_0 #(
                 .count_increment (count_increment[i]),
                 .sample          (osc_sample[i]),
                 .gain            (voice_velocity[i]),
+                .gate            (voice_gate[i]),
+                .attack_step     (attack_steps[adsr_sel]),
+                .decay_step      (decay_steps[adsr_sel]),
+                .sustain_level   (sustain_levels[adsr_sel]),
+                .release_step    (release_steps[adsr_sel]),
                 .audio_sig       (osc_audio[i]),
-                .counter         (counter[i])
+                .counter         (counter[i]),
+                .free            (osc_free[i])
             );
     
         end
@@ -395,12 +449,13 @@ module oscillator_bank_v1_0 #(
         if (reset) begin
             osc_switcher <= 'b0;
         end else begin
-            // Stage 4: accumulate one voice per clock
-            if (idx_q2 == 0) begin
-                mix_sum         <= mix_accumulator;
-                mix_accumulator <= MIX_WIDTH'(scaled_q2);
+            // Stage 2: update oscillator with new sample
+            osc_sample[idx_q1] <= rd_data; // Implement linear or hermite interpolation later
+            if (idx_q1 == 0) begin
+                mix_sum <= mix_accumulator;
+                mix_accumulator <= osc_audio[idx_q1][31:16]; // Enveloped output, top 16 bits keep the old scaling
             end else begin
-                mix_accumulator <= mix_accumulator + MIX_WIDTH'(scaled_q2);
+                mix_accumulator <= mix_accumulator + osc_audio[idx_q1][31:16];
             end
 
             osc_switcher <= (osc_switcher == NUM_OSCILLATORS-1) ? '0 : osc_switcher + 1'b1;

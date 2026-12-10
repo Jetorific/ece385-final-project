@@ -18,6 +18,14 @@ module oscillator_bank_v1_0_S00_AXI #(
     
     output logic [31:0] midi_data,
     output logic midi_valid,
+
+    // ADSR parameter registers, 8 each, indexed by sw[15:13]:
+    //   attack  slv_reg[8..15]  (0x020-0x03C)   decay   slv_reg[16..23] (0x040-0x05C)
+    //   sustain slv_reg[24..31] (0x060-0x07C)   release slv_reg[32..39] (0x080-0x09C)
+    output logic [7:0][31:0] attack_steps,
+    output logic [7:0][31:0] decay_steps,
+    output logic [7:0][31:0] sustain_levels,
+    output logic [7:0][31:0] release_steps,
     // User ports ends
     // Do not modify the ports beyond this line
 
@@ -58,7 +66,7 @@ module oscillator_bank_v1_0_S00_AXI #(
 
     // ADDR_LSB = 2 for 32-bit registers, 3 for 64-bit
     localparam int ADDR_LSB          = (C_S_AXI_DATA_WIDTH/32) + 1;
-    localparam int OPT_MEM_ADDR_BITS = 3;                 // 4 bits -> 16 registers
+    localparam int OPT_MEM_ADDR_BITS = 5;                 // 6 bits -> 64 registers
     localparam int NUM_REGS          = 2**(OPT_MEM_ADDR_BITS+1);
 
     // For BRAM addressing
@@ -66,7 +74,7 @@ module oscillator_bank_v1_0_S00_AXI #(
     localparam int BRAM_BASE_IDX = 'h800;  // Word index 0x800 = byte address 0x2000
     localparam int BRAM_DEPTH    = 'h800;  // 2048 words -> byte addresses 0x2000-0x3FFF
 
-    // Slave register file (slv_reg[0] .. slv_reg[15])
+    // Slave register file (slv_reg[0] .. slv_reg[63])
     logic [C_S_AXI_DATA_WIDTH-1:0] slv_reg [NUM_REGS];
 
     logic                          slv_reg_rden;
@@ -138,6 +146,12 @@ module oscillator_bank_v1_0_S00_AXI #(
         if (!S_AXI_ARESETN) begin
             for (int i = 0; i < NUM_REGS; i++)
                 slv_reg[i] <= '0;
+            // Default envelope: instant attack, full sustain, instant release (plain on/off gate)
+            for (int i = 0; i < 8; i++) begin
+                slv_reg[8+i]  <= 32'hFFFF_FFFF;
+                slv_reg[24+i] <= 32'h8000_0000;
+                slv_reg[32+i] <= 32'hFFFF_FFFF;
+            end
         end else if (slv_reg_wren && wr_is_reg) begin
             // Writing to MIDI, use as midi toggle, set midi_valid high for one clock
             if (wr_idx == 0) begin
@@ -214,6 +228,15 @@ module oscillator_bank_v1_0_S00_AXI #(
 
     // User logic begins
     assign midi_data = slv_reg[0];
+
+    always_comb begin
+        for (int i = 0; i < 8; i++) begin
+            attack_steps[i]   = slv_reg[8+i];
+            decay_steps[i]    = slv_reg[16+i];
+            sustain_levels[i] = slv_reg[24+i];
+            release_steps[i]  = slv_reg[32+i];
+        end
+    end
     // User logic ends
 
 endmodule
