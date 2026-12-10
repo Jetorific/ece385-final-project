@@ -100,6 +100,13 @@
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
+      <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/IP/oscillator_bank_1_0/hdl/ADSR.sv">
+        <FileInfo>
+          <Attr Name="UsedIn" Val="synthesis"/>
+          <Attr Name="UsedIn" Val="implementation"/>
+          <Attr Name="UsedIn" Val="simulation"/>
+        </FileInfo>
+      </File>
       <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/IP/oscillator_bank_1_0/src/oscillator.sv">
         <FileInfo>
           <Attr Name="Library" Val=""/>
