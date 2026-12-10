@@ -166,6 +166,7 @@ int waveform_snapshot(Waveform * const waveform) {
         	avg_pos = 0;
         } else if (num_pixels) {
         	// Need to rescale without losing information.
+        	Xil_Out32(CAM_BASE + CAM_BRAM + 4*i, pos_sum/num_pixels);
             avg_pos = (int32_t)(MAGIC_SHIFT - pos_sum * MAGIC_SCALING_FACTOR / num_pixels);
         } else {
             avg_pos = 0;

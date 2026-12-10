@@ -18,7 +18,11 @@ module camera_controller_v1_0_S00_AXI #(
     input  logic                                hs,
     
     output logic [9:0]                          bram_addr,
-    input logic [25:0]                          bram_data,
+    input  logic [25:0]                         bram_data,
+
+    output logic [9:0]                          wd_addr,
+    output logic [8:0]                          wd_data,
+    output logic                                wd_we,
     // User ports ends
     // Do not modify the ports beyond this line
 
@@ -64,7 +68,7 @@ module camera_controller_v1_0_S00_AXI #(
     
     // For BRAM addressing
     localparam int IDX_WIDTH         = C_S_AXI_ADDR_WIDTH - ADDR_LSB;   // 10
-    localparam int BRAM_BASE_IDX     = 256;             // Base of BRAM in memory map (0x100)
+    localparam int BRAM_BASE_IDX     = 256;             // Base of BRAM in memory map (0x400)
     localparam int BRAM_DEPTH        = 640;             // Number of entries in BRAM
 
     // Slave register file (slv_reg[0] .. slv_reg[15])
@@ -79,10 +83,11 @@ module camera_controller_v1_0_S00_AXI #(
     assign rd_idx = axi_araddr[ADDR_LSB +: IDX_WIDTH];
     assign wr_idx = axi_awaddr[ADDR_LSB +: IDX_WIDTH];
     
-    logic rd_is_reg, rd_is_bram, wr_is_reg;
+    logic rd_is_reg, rd_is_bram, wr_is_reg, wr_is_bram;
     assign rd_is_reg = (rd_idx < NUM_REGS);
     assign rd_is_bram = (rd_idx >= BRAM_BASE_IDX) && (rd_idx < BRAM_BASE_IDX + BRAM_DEPTH);
     assign wr_is_reg = (wr_idx < NUM_REGS);
+    assign wr_is_bram = (wr_idx >= BRAM_BASE_IDX) && (wr_idx < BRAM_BASE_IDX + BRAM_DEPTH);
 
     // I/O connections
     assign S_AXI_AWREADY = axi_awready;
@@ -146,6 +151,19 @@ module camera_controller_v1_0_S00_AXI #(
             // We do not write to BRAM
         end
     end
+    
+    // Writes to the column window go to waveform_disp (registered so they all line up)
+    always_ff @(posedge S_AXI_ACLK) begin
+        if (!S_AXI_ARESETN) begin
+            wd_we   <= 1'b0;
+            wd_addr <= '0;
+            wd_data <= '0;
+        end else begin
+            wd_we   <= slv_reg_wren && wr_is_bram;
+            wd_addr <= 10'(wr_idx - BRAM_BASE_IDX);
+            wd_data <= S_AXI_WDATA[8:0];
+        end
+    end
 
     // Write response
     always_ff @(posedge S_AXI_ACLK) begin
@@ -155,7 +173,7 @@ module camera_controller_v1_0_S00_AXI #(
         end else begin
             if (axi_awready && S_AXI_AWVALID && !axi_bvalid && axi_wready && S_AXI_WVALID) begin
                 axi_bvalid <= 1'b1;
-                if (wr_is_reg)
+                if (wr_is_reg || wr_is_bram)
                     axi_bresp  <= 2'b00;        // OKAY
                 else    // BRAM is non writable
                     axi_bresp  <= 2'b10;        // Subordinate error; writing out of bounds
@@ -171,7 +189,7 @@ module camera_controller_v1_0_S00_AXI #(
             axi_arready <= 1'b0;
             axi_araddr  <= '0;
             bram_addr   <= '0;
-        end else if (!axi_arready && S_AXI_ARVALID) begin
+        end else if (!axi_arready && S_AXI_ARVALID && !axi_rvalid && rvalid_state == RVALID_NO) begin   // Only latch new address if not currently processing last request
             axi_arready <= 1'b1;
             axi_araddr  <= S_AXI_ARADDR;
             // Get address from current signal instead of rd_idx, which will be stale

@@ -115,7 +115,7 @@ module camera_controller_v1_0 #(
         .wea(wd_wea),
         
         .addrb(wd_addrb),
-        .clkb(clk),
+        .clkb(disp_pixel_clk),
         .doutb(wd_rd_data),
         .enb(1'b1)
     );
@@ -246,7 +246,24 @@ module camera_controller_v1_0 #(
     
     // Read camera data from BRAM
     logic in_range, in_range_d;
+    logic [9:0] disp_drawY_d;
+    logic is_waveform_point;
+
+    logic [8:0] wd_prev, wd_lo, wd_hi;
+    logic [9:0] disp_drawX_d;
+    
     always_comb begin
+        wd_addrb = disp_drawX;
+        if (disp_drawX_d == 10'd0) begin          // no previous column
+            wd_lo = wd_rd_data; wd_hi = wd_rd_data;
+        end else begin
+            wd_lo = (wd_prev < wd_rd_data) ? wd_prev : wd_rd_data;
+            wd_hi = (wd_prev < wd_rd_data) ? wd_rd_data : wd_prev;
+        end
+    end
+    
+    always_comb begin
+        
         in_range = (disp_drawX < 10'd640) && (disp_drawY < 10'd480);
         
         // y*640 + x = (y<<9) + (y<<7) + x
@@ -255,12 +272,21 @@ module camera_controller_v1_0 #(
         else
             fb_addrb = 18'b0;
         
-        disp_rgb = in_range_d ? {3{fb_rd_data[7:0]}} : 24'h000000;
+        is_waveform_point = (disp_drawY_d >= {1'b0, wd_lo}) && (disp_drawY_d <= {1'b0, wd_hi});
+        
+        if (in_range_d) begin
+            disp_rgb = (is_waveform_point) ? 24'hFF0000 : {3{fb_rd_data[7:0]}};
+        end else begin
+            disp_rgb = 24'h000000;
+        end
     end
     
     // in_range_d accounts for 1 clock cycle of BRAM latency
     always_ff @(posedge disp_pixel_clk) begin
         in_range_d <= in_range;
+        disp_drawX_d <= disp_drawX;
+        disp_drawY_d <= disp_drawY;
+        wd_prev      <= wd_rd_data;
     end
 
     // User logic ends
@@ -278,6 +304,10 @@ module camera_controller_v1_0 #(
         
         .bram_addr(tc_addrb),
         .bram_data(tc_rdb_data),
+
+        .wd_addr  (wd_addra),
+        .wd_data  (wd_wr_data),
+        .wd_we    (wd_wea),
         
         .S_AXI_ACLK    (s00_axi_aclk),
         .S_AXI_ARESETN (s00_axi_aresetn),

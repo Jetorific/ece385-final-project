@@ -301,7 +301,7 @@
         <spirit:parameters>
           <spirit:parameter>
             <spirit:name>viewChecksum</spirit:name>
-            <spirit:value>fc883bb9</spirit:value>
+            <spirit:value>c0e137c2</spirit:value>
           </spirit:parameter>
         </spirit:parameters>
       </spirit:view>
@@ -320,7 +320,7 @@
         <spirit:parameters>
           <spirit:parameter>
             <spirit:name>viewChecksum</spirit:name>
-            <spirit:value>fc883bb9</spirit:value>
+            <spirit:value>c0e137c2</spirit:value>
           </spirit:parameter>
         </spirit:parameters>
       </spirit:view>
@@ -846,6 +846,10 @@
     <spirit:fileSet>
       <spirit:name>xilinx_verilogsynthesis_view_fileset</spirit:name>
       <spirit:file>
+        <spirit:name>src/blk_mem_gen_2/blk_mem_gen_2.xci</spirit:name>
+        <spirit:userFileType>xci</spirit:userFileType>
+      </spirit:file>
+      <spirit:file>
         <spirit:name>src/blk_mem_gen_1_1/blk_mem_gen_1.xci</spirit:name>
         <spirit:userFileType>xci</spirit:userFileType>
         <spirit:userFileType>CELL_NAME_threshold_counts</spirit:userFileType>
@@ -862,7 +866,7 @@
       <spirit:file>
         <spirit:name>hdl/camera_controller_v1_0.sv</spirit:name>
         <spirit:fileType>systemVerilogSource</spirit:fileType>
-        <spirit:userFileType>CHECKSUM_aaca37dd</spirit:userFileType>
+        <spirit:userFileType>CHECKSUM_5c6e35e3</spirit:userFileType>
       </spirit:file>
     </spirit:fileSet>
     <spirit:fileSet>
@@ -877,6 +881,10 @@
     </spirit:fileSet>
     <spirit:fileSet>
       <spirit:name>xilinx_verilogbehavioralsimulation_view_fileset</spirit:name>
+      <spirit:file>
+        <spirit:name>src/blk_mem_gen_2/blk_mem_gen_2.xci</spirit:name>
+        <spirit:userFileType>xci</spirit:userFileType>
+      </spirit:file>
       <spirit:file>
         <spirit:name>src/blk_mem_gen_1_1/blk_mem_gen_1.xci</spirit:name>
         <spirit:userFileType>xci</spirit:userFileType>
@@ -1024,14 +1032,14 @@
       <xilinx:xpmLibraries>
         <xilinx:xpmLibrary>XPM_MEMORY</xilinx:xpmLibrary>
       </xilinx:xpmLibraries>
-      <xilinx:coreRevision>16</xilinx:coreRevision>
-      <xilinx:coreCreationDateTime>2026-12-08T04:56:24Z</xilinx:coreCreationDateTime>
+      <xilinx:coreRevision>19</xilinx:coreRevision>
+      <xilinx:coreCreationDateTime>2026-12-10T04:36:03Z</xilinx:coreCreationDateTime>
     </xilinx:coreExtensions>
     <xilinx:packagingInfo>
       <xilinx:xilinxVersion>2022.2</xilinx:xilinxVersion>
       <xilinx:checksum xilinx:scope="busInterfaces" xilinx:value="98318877"/>
       <xilinx:checksum xilinx:scope="memoryMaps" xilinx:value="ed1368d5"/>
-      <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="70beec1c"/>
+      <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="2a6d4479"/>
       <xilinx:checksum xilinx:scope="ports" xilinx:value="a5a2dd8b"/>
       <xilinx:checksum xilinx:scope="hdlParameters" xilinx:value="5acc59c7"/>
       <xilinx:checksum xilinx:scope="parameters" xilinx:value="b196d7d0"/>
