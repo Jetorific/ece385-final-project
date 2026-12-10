@@ -29,6 +29,10 @@
 #define OSC_BASE 		XPAR_OSCILLATOR_BANK_0_S00_AXI_BASEADDR
 #define OSC_WAVETABLE	0x2000	// Byte offset to wavetables
 #define OSC_WAVE_SIZE	0x800	// # of bytes dedicated to each wavetable
+#define OSC_ENV_A		0x020	// Byte offset to attack registers
+#define OSC_ENV_D		0x040	// Byte offset to decay registers
+#define OSC_ENV_S		0x060	// Byte offset to sustain registers
+#define OSC_ENV_R		0x080	// Byte offset to r registers
 
 #define NUM_COLS    	640		// VGA resolution
 #define NUM_ROWS		480		//  ...
@@ -89,6 +93,8 @@ int waveform_write(const Waveform * src, u8 channel);
 // Normalizes a waveform by removing DC offset and maximizing peaks.
 void waveform_normalize(Waveform * const waveform);
 
+// Writes an ADSR envelope to the oscillator bank.
+void adsr_write(u32 attack, u32 decay, u32 sustain, u32 release, u8 channel);
 // -- CONFIG REGISTERS --
 
 // The following list of definitions is credited to Jonathan Corbet, referenced from the offial datasheet.

@@ -44,14 +44,13 @@ module oscillator_bank_v1_0 #(
     output logic                                   s00_axi_rvalid,
     input  logic                                   s00_axi_rready
 );
-    initial assert ((NUM_OSCILLATORS & (NUM_OSCILLATORS-1)) == 0)
-        else $fatal(1, "NUM_OSCILLATORS must be a power of 2");
+    initial assert (NUM_OSCILLATORS >= 2 && (NUM_OSCILLATORS & (NUM_OSCILLATORS-1)) == 0)
+        else $fatal(1, "NUM_OSCILLATORS must be a power of 2 and >= 2");
 
-    // Requires NUM_OSCILLATORS >= 1.
+    // Requires NUM_OSCILLATORS >= 2.
     localparam int NUM_OSC_LOG2 = $clog2(NUM_OSCILLATORS);
     
     // Number of wavetables to concatenate into wavetable
-    
     localparam int NUM_WAVETABLES = 4;
     localparam int USER_NUM_WAVETABLES = 4;
 
@@ -436,34 +435,31 @@ module oscillator_bank_v1_0 #(
             rd_data = rd_data_hr;
     end
     
-    // Stage 3: scale by this voice's gain (one shared DSP instead of one per voice)
-    logic signed [31:0]      scaled_q2;
-    logic [NUM_OSC_LOG2-1:0] idx_q2;
-
-    always_ff @(posedge Clk) begin
-        scaled_q2 <= 32'(rd_data * $signed({1'b0, voice_velocity[idx_q1]}));
-        idx_q2    <= idx_q1;
-    end
+    logic signed [15:0] osc_audio_hi;
+    assign osc_audio_hi = osc_audio[idx_q1][31:16];  // Top 16 bits of enveloped output
 
     always_ff @(posedge Clk) begin
         if (reset) begin
-            osc_switcher <= 'b0;
+            osc_switcher    <= 'b0;
+            mix_sum         <= '0;
+            mix_accumulator <= '0;
         end else begin
             // Stage 2: update oscillator with new sample
             osc_sample[idx_q1] <= rd_data; // Implement linear or hermite interpolation later
             if (idx_q1 == 0) begin
-                mix_sum <= mix_accumulator;
-                mix_accumulator <= osc_audio[idx_q1][31:16]; // Enveloped output, top 16 bits keep the old scaling
+                mix_sum         <= mix_accumulator;
+                mix_accumulator <= MIX_WIDTH'(osc_audio_hi);
             end else begin
-                mix_accumulator <= mix_accumulator + osc_audio[idx_q1][31:16];
+                mix_accumulator <= mix_accumulator + MIX_WIDTH'(osc_audio_hi);
             end
 
             osc_switcher <= (osc_switcher == NUM_OSCILLATORS-1) ? '0 : osc_switcher + 1'b1;
         end
     end
 
-
-    assign audio_sig = mix_sum[MIX_WIDTH-1-1:MIX_SHIFT-1];
+    logic signed [MIX_WIDTH-1:0] mix_shifted;
+    assign mix_shifted = mix_sum <<< (16 - MIX_SHIFT);
+    assign audio_sig   = mix_shifted[31:0];
 
     logic signed [31:0] audio_mix_q;   // registered mixed sample
     (* ASYNC_REG = "TRUE" *) logic [2:0] req_sync; // Prevent unwanted optimizations for the CDC (Clock Domain Crossing)
@@ -472,6 +468,8 @@ module oscillator_bank_v1_0 #(
         if (reset) begin
             ack_toggle <= 1'b0;
             req_sync <= 3'b0;
+            audio_hold  <= '0;
+            audio_mix_q <= '0;
         end else begin
             audio_mix_q <= audio_sig;              // optionally pipeline further
             req_sync    <= {req_sync[1:0], req_toggle};   // req_toggle from audio domain. May be metastable, so req_sync[1] has the settled value and req_sync[2] has the previous settled value.

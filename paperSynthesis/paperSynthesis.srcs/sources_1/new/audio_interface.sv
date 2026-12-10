@@ -37,7 +37,7 @@ module audio_interface(
     logic [31:0] ch0_sample, ch1_sample;     // active (being shifted out)
     logic [31:0] ch0_pending, ch1_pending;   // loaded when ack arrives
     logic        sample_request;
-    (* ASYNC_REG = "TRUE" *) logic [1:0] ack_sync;
+    (* ASYNC_REG = "TRUE" *) logic [2:0] ack_sync;
 
     assign S_BCK = bck;
     assign S_DIN = din;
@@ -64,19 +64,19 @@ module audio_interface(
         if (reset_bck) begin
             counter     <= 6'd63;
             req_toggle  <= 1'b0;
-            ack_sync    <= 2'b00;
+            ack_sync    <= 3'b000;
             ch0_pending <= 32'b0;
             ch1_pending <= 32'b0;
             ch0_sample  <= 32'b0;
             ch1_sample  <= 32'b0;
         end else begin
             counter  <= next_counter;
-            ack_sync <= {ack_sync[0], ack_toggle};
+            ack_sync <= {ack_sync[1:0], ack_toggle};
 
             if (sample_request)
                 req_toggle <= ~req_toggle;
 
-            if (ack_sync[1] ^ ack_sync[0]) begin   // held sample is ready
+            if (ack_sync[2] ^ ack_sync[1]) begin   // held sample is ready
                 ch0_pending <= ch0;
                 ch1_pending <= ch1;
             end

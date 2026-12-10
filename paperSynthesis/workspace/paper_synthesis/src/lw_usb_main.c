@@ -173,6 +173,9 @@ int main() {
 
     init_platform();
     xil_printf("Hello World\r\n");
+    adsr_write(0x00000863, 0x0000000b, 0x73333332, 0x0000027, 0);
+    adsr_write(0x00000015, 0x00000004, 0x66666666, 0x00000011, 1);
+
 //    XGpio_Initialize(&Gpio_hex, XPAR_GPIO_USB_KEYCODE_DEVICE_ID);
 //   	XGpio_SetDataDirection(&Gpio_hex, 1, 0x00000000); //configure hex display GPIO
 //   	XGpio_SetDataDirection(&Gpio_hex, 2, 0x00000000); //configure hex display GPIO

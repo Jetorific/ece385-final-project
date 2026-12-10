@@ -16,6 +16,13 @@ static inline int16_t clamp16(int64_t x) {
     return (int16_t)x;
 }
 
+void adsr_write(u32 attack, u32 decay, u32 sustain, u32 release, u8 channel) {
+	Xil_Out32(OSC_BASE + OSC_ENV_A + 4*channel, attack);
+	Xil_Out32(OSC_BASE + OSC_ENV_D + 4*channel, decay);
+	Xil_Out32(OSC_BASE + OSC_ENV_S + 4*channel, sustain);
+	Xil_Out32(OSC_BASE + OSC_ENV_R + 4*channel, release);
+}
+
 int16_t hermite_interp(int16_t val0, int16_t val1, int16_t val2, int16_t val3, u16 sample_offset) {
 	// Algorithm adapted from Matt Tytel's talk at ADC21: https://youtu.be/qlinVx60778?t=1665
     const int64_t t = sample_offset;
