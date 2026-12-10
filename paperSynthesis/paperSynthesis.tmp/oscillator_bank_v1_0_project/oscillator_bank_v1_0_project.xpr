@@ -3,10 +3,10 @@
 <!--                                                         -->
 <!-- Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.   -->
 
-<Project Version="7" Minor="61" Path="c:/users/bauer/documents/vivadoprojects/ece385-final-project/papersynthesis/papersynthesis.tmp/oscillator_bank_v1_0_project/oscillator_bank_v1_0_project.xpr">
+<Project Version="7" Minor="61" Path="x:/xilinx/vivadoprojects/final-project/papersynthesis/papersynthesis.tmp/oscillator_bank_v1_0_project/oscillator_bank_v1_0_project.xpr">
   <DefaultLaunch Dir="$PRUNDIR"/>
   <Configuration>
-    <Option Name="Id" Val="fd490ccaaa85440ebe676d5987371cbf"/>
+    <Option Name="Id" Val="db6240f145a441d2b248e1ad67009c9c"/>
     <Option Name="Part" Val="xc7s50csga324-1"/>
     <Option Name="CompiledLibDir" Val="$PCACHEDIR/compile_simlib"/>
     <Option Name="CompiledLibDirXSim" Val=""/>
@@ -46,10 +46,10 @@
     <Option Name="ActiveSimSet" Val="sim_1"/>
     <Option Name="DefaultLib" Val="xil_defaultlib"/>
     <Option Name="ProjectType" Val="Default"/>
-    <Option Name="IPRepoPath" Val="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/IP/oscillator_bank_1_0"/>
-    <Option Name="IPRepoPath" Val="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/IP/camera_controller_1_0"/>
-    <Option Name="IPRepoPath" Val="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/IP/RD_hdmi_ip2020"/>
-    <Option Name="IPRepoPath" Val="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/IP/RD_hdmi_ip2020/hdmi_tx_1.0"/>
+    <Option Name="IPRepoPath" Val="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/oscillator_bank_1_0"/>
+    <Option Name="IPRepoPath" Val="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/camera_controller_1_0"/>
+    <Option Name="IPRepoPath" Val="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/RD_hdmi_ip2020"/>
+    <Option Name="IPRepoPath" Val="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/RD_hdmi_ip2020/hdmi_tx_1.0"/>
     <Option Name="IPOutputRepo" Val="$PCACHEDIR/ip"/>
     <Option Name="IPDefaultOutputPath" Val="$PGENDIR/sources_1"/>
     <Option Name="IPCachePermission" Val="read"/>
@@ -92,7 +92,7 @@
   <FileSets Version="1" Minor="31">
     <FileSet Name="sources_1" Type="DesignSrcs" RelSrcDir="$PSRCDIR/sources_1" RelGenDir="$PGENDIR/sources_1">
       <Filter Type="Srcs"/>
-      <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/IP/oscillator_bank_1_0/src/blk_mem_gen_0_1/blk_mem_gen_0.xci">
+      <File Path="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/oscillator_bank_1_0/src/blk_mem_gen_0_1/blk_mem_gen_0.xci">
         <FileInfo>
           <Attr Name="Library" Val=""/>
           <Attr Name="UsedIn" Val="synthesis"/>
@@ -100,7 +100,7 @@
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
-      <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/IP/oscillator_bank_1_0/src/oscillator.sv">
+      <File Path="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/oscillator_bank_1_0/src/oscillator.sv">
         <FileInfo>
           <Attr Name="Library" Val=""/>
           <Attr Name="UsedIn" Val="synthesis"/>
@@ -108,7 +108,7 @@
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
-      <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/IP/oscillator_bank_1_0/hdl/oscillator_bank_v1_0_S00_AXI.sv">
+      <File Path="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/oscillator_bank_1_0/hdl/oscillator_bank_v1_0_S00_AXI.sv">
         <FileInfo>
           <Attr Name="Library" Val=""/>
           <Attr Name="UsedIn" Val="synthesis"/>
@@ -116,7 +116,7 @@
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
-      <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/IP/oscillator_bank_1_0/hdl/oscillator_bank_v1_0.sv">
+      <File Path="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/oscillator_bank_1_0/hdl/oscillator_bank_v1_0.sv">
         <FileInfo>
           <Attr Name="Library" Val=""/>
           <Attr Name="UsedIn" Val="synthesis"/>
@@ -124,69 +124,69 @@
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
-      <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/mem/smth2_2048x16.mem">
+      <File Path="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/mem/smth2_2048x16.mem">
         <FileInfo>
           <Attr Name="Library" Val=""/>
           <Attr Name="UsedIn" Val="synthesis"/>
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
-      <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/mem/sine_2048x16.mem">
+      <File Path="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/mem/sine_2048x16.mem">
         <FileInfo>
           <Attr Name="Library" Val=""/>
           <Attr Name="UsedIn" Val="synthesis"/>
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
-      <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/mem/smth_2048x16.mem">
+      <File Path="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/mem/smth_2048x16.mem">
         <FileInfo>
           <Attr Name="Library" Val=""/>
           <Attr Name="UsedIn" Val="synthesis"/>
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
-      <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/mem/midi_terminal_counts.mem">
+      <File Path="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/mem/midi_terminal_counts.mem">
         <FileInfo>
           <Attr Name="Library" Val=""/>
           <Attr Name="UsedIn" Val="synthesis"/>
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
-      <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/mem/sawtooth_2048x16.mem">
+      <File Path="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/mem/sawtooth_2048x16.mem">
         <FileInfo>
           <Attr Name="Library" Val=""/>
           <Attr Name="UsedIn" Val="synthesis"/>
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
-      <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/mem/midi_wavetable_counts.mem">
+      <File Path="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/mem/midi_wavetable_counts.mem">
         <FileInfo>
           <Attr Name="Library" Val=""/>
           <Attr Name="UsedIn" Val="synthesis"/>
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
-      <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/mem/smth3_2048x16.mem">
+      <File Path="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/mem/smth3_2048x16.mem">
         <FileInfo>
           <Attr Name="Library" Val=""/>
           <Attr Name="UsedIn" Val="synthesis"/>
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
-      <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/mem/velocity_gain_128x16.mem">
+      <File Path="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/mem/velocity_gain_128x16.mem">
         <FileInfo>
           <Attr Name="Library" Val=""/>
           <Attr Name="UsedIn" Val="synthesis"/>
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
-      <File Path="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/IP/oscillator_bank_1_0/component.xml">
+      <File Path="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/oscillator_bank_1_0/component.xml">
         <FileInfo SFType="IPXACT"/>
       </File>
       <Config>
         <Option Name="DesignMode" Val="RTL"/>
         <Option Name="TopModule" Val="oscillator_bank_v1_0"/>
-        <Option Name="TopRTLFile" Val="$PPRDIR/../../../../../../../../Users/bauer/Documents/VivadoProjects/ece385-final-project/IP/oscillator_bank_1_0/hdl/oscillator_bank_v1_0.sv"/>
+        <Option Name="TopRTLFile" Val="$PPRDIR/../../../../../../Xilinx/VivadoProjects/final-project/IP/oscillator_bank_1_0/hdl/oscillator_bank_v1_0.sv"/>
       </Config>
     </FileSet>
     <FileSet Name="constrs_1" Type="Constrs" RelSrcDir="$PSRCDIR/constrs_1" RelGenDir="$PGENDIR/constrs_1">

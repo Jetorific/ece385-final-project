@@ -157,9 +157,6 @@ set_property PACKAGE_PIN C13 [get_ports {led_o[0]}]
 
 
 
-set_max_delay -datapath_only -from [get_cells {osc_bank/audio_hold_reg[*]}] -to [get_cells {audio/ch*_pending_reg[*]}] 20.000
-set_max_delay -datapath_only -from [get_cells osc_bank/ack_toggle_reg] -to [get_cells {audio/ack_sync_reg[0]}] 10.000
-set_max_delay -datapath_only -from [get_cells audio/req_toggle_reg] -to [get_cells {osc_bank/req_sync_reg[0]}] 10.000
 
 create_interface Camera
 set_property INTERFACE Camera [get_ports { S_CAM_DATA[7] S_CAM_DATA[6] S_CAM_DATA[5] S_CAM_DATA[4] S_CAM_DATA[3] S_CAM_DATA[2] S_CAM_DATA[1] S_CAM_DATA[0] S_CAM_SCL S_CAM_SDA S_CAM_HS S_CAM_PCLK S_CAM_VS S_CAM_XCLK }]
@@ -209,3 +206,7 @@ set_property MARK_DEBUG true [get_nets S_CAM_VS_IBUF]
 
 create_clock -period 41.667 -name cam_pclk [get_ports S_CAM_PCLK]
 set_false_path -from [get_ports {S_CAM_PCLK S_CAM_VS S_CAM_HS {S_CAM_DATA[*]}}]
+
+set_max_delay -datapath_only -from [get_cells {mb_block_i/oscillator_bank_0/inst/audio_hold_reg[*]}] -to [get_cells {audio/ch*_pending_reg[*]}] 20.000
+set_max_delay -datapath_only -from [get_cells mb_block_i/oscillator_bank_0/inst/ack_toggle_reg] -to [get_cells {audio/ack_sync_reg[0]}] 10.000
+set_max_delay -datapath_only -from [get_cells audio/req_toggle_reg] -to [get_cells {mb_block_i/oscillator_bank_0/inst/req_sync_reg[0]}] 10.000

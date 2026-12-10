@@ -321,7 +321,7 @@ module oscillator_bank_v1_0 #(
                 .count_increment (count_increment[i]),
                 .sample          (osc_sample[i]),
                 .gain            (voice_velocity[i]),
-                .audio_sig      (osc_audio[i]),
+                .audio_sig       (osc_audio[i]),
                 .counter         (counter[i])
             );
     
@@ -382,26 +382,28 @@ module oscillator_bank_v1_0 #(
             rd_data = rd_data_hr;
     end
     
+    // Stage 3: scale by this voice's gain (one shared DSP instead of one per voice)
+    logic signed [31:0]      scaled_q2;
+    logic [NUM_OSC_LOG2-1:0] idx_q2;
+
+    always_ff @(posedge Clk) begin
+        scaled_q2 <= 32'(rd_data * $signed({1'b0, voice_velocity[idx_q1]}));
+        idx_q2    <= idx_q1;
+    end
+
     always_ff @(posedge Clk) begin
         if (reset) begin
             osc_switcher <= 'b0;
-            for (int i = 0; i < NUM_OSCILLATORS; i++) begin
-                osc_sample[i] <= 'b0;
-            end
         end else begin
-            // Stage 2: update oscillator with new sample
-            osc_sample[idx_q1] <= rd_data; // Implement linear or hermite interpolation later
-            if (idx_q1 == 0) begin
-                mix_sum <= mix_accumulator;
-                mix_accumulator <= rd_data;
+            // Stage 4: accumulate one voice per clock
+            if (idx_q2 == 0) begin
+                mix_sum         <= mix_accumulator;
+                mix_accumulator <= MIX_WIDTH'(scaled_q2);
             end else begin
-                mix_accumulator <= mix_accumulator + rd_data;
+                mix_accumulator <= mix_accumulator + MIX_WIDTH'(scaled_q2);
             end
-            
-            if (osc_switcher == NUM_OSCILLATORS-1)
-                osc_switcher <= 'b0;
-            else
-                osc_switcher <= osc_switcher + 1'b1;
+
+            osc_switcher <= (osc_switcher == NUM_OSCILLATORS-1) ? '0 : osc_switcher + 1'b1;
         end
     end
 
