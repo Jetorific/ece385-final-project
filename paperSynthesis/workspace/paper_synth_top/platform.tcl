@@ -53,3 +53,5 @@ platform config -updatehw {X:/Xilinx/VivadoProjects/final-project/paperSynthesis
 platform clean
 platform clean
 platform generate
+platform clean
+platform generate

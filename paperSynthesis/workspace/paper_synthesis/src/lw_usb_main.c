@@ -226,7 +226,7 @@ int main() {
 	XUartLite_Recv(&Uart, rx_buf, UART_BYTE_NUM);
 
    	BYTE rcode;
-	BOOT_MOUSE_REPORT buf;		//USB mouse report
+//	BOOT_MOUSE_REPORT buf;		//USB mouse report
 	BOOT_KBD_REPORT kbdbuf;
 	BYTE MIDIbuf[64];			// Stores up to 64 bytes of MIDI messages
 	WORD len;					// # of MIDI messages transmitted
@@ -283,18 +283,18 @@ int main() {
 				xil_printf("\r\n");
 			}
 
-			else if (device == 2) {
-				rcode = mousePoll(&buf);
-				if (rcode == hrNAK) {
-					//NAK means no new data
-					continue;
-				} else if (rcode) {
-					xil_printf("Rcode: ");
-					xil_printf("%x \r\n", rcode);
-					continue;
-				}
-				debug_messagepf("X displacement: %d  Y displacement: %d  Buttons: %x\r\n", (signed char) buf.Xdispl, (signed char) buf.Ydispl, buf.button);
-			}
+//			else if (device == 2) {
+//				rcode = mousePoll(&buf);
+//				if (rcode == hrNAK) {
+//					//NAK means no new data
+//					continue;
+//				} else if (rcode) {
+//					xil_printf("Rcode: ");
+//					xil_printf("%x \r\n", rcode);
+//					continue;
+//				}
+//				debug_messagepf("X displacement: %d  Y displacement: %d  Buttons: %x\r\n", (signed char) buf.Xdispl, (signed char) buf.Ydispl, buf.button);
+//			}
 
 			else if (device == 4) {
 				rcode = MIDIPoll(MIDIbuf, sizeof(MIDIbuf), &len);
