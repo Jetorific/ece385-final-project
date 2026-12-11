@@ -52,7 +52,7 @@ module camera_controller_v1_0 #(
     output logic                                   s00_axi_rvalid,
     input  logic                                   s00_axi_rready
 );
-    localparam int FLASH_FRAMES = 10;
+    localparam int FLASH_FRAMES = 2;   // Display frames (60 Hz): 10 = ~167 ms
 
     logic [7:0]     threshold;
     logic           overlay_mask;
@@ -231,21 +231,12 @@ module camera_controller_v1_0 #(
         tc_wea <= 1'b0;
         if (reset_frame_count) begin
             frame_count         <= 'b0;
-            flash_screen_frames <= 'b0;
-            flash_screen        <= 1'b0;
-        end
-        if (capture_image) begin
-            flash_screen        <= 1'b1;
-            flash_screen_frames <= FLASH_FRAMES;
-        end else if (flash_screen_frames == 'b0) begin
-            flash_screen        <= 1'b0;
         end
         if (vs_f) begin
             x <= '0; y <= '0; phase <= 1'b0;
         end else begin
             if (line_start && y == '0) begin
-                frame_count <= frame_count + 1'b1;
-                flash_screen_frames <= flash_screen_frames - 1'b1;
+                frame_count <= frame_count + 1'b1;     // Camera frames (~7.5 fps), not display frames
             end
             if (line_end) begin
                 if (y < 10'd1000) y <= y + 1'b1;
@@ -340,6 +331,22 @@ module camera_controller_v1_0 #(
     // ack_toggle is a register in the same clock domain, so one register is enough to see it flip
     assign vis_strobe     = audio_ack_toggle ^ vis_ack_q;
     assign vis_frame_tick = vis_frame_sync[2] ^ vis_frame_sync[1];
+
+    // Screen flash after a capture, timed in display frames (60 Hz) using the same vertical blank tick as the
+    // visualizer. The flash stays on while capture_image is held, then for FLASH_FRAMES more display frames.
+    always_ff @(posedge clk) begin
+        if (reset_frame_count) begin
+            flash_screen        <= 1'b0;
+            flash_screen_frames <= '0;
+        end else if (capture_image) begin
+            flash_screen        <= 1'b1;
+            flash_screen_frames <= FLASH_FRAMES;
+        end else if (flash_screen_frames == '0) begin
+            flash_screen        <= 1'b0;
+        end else if (vis_frame_tick) begin
+            flash_screen_frames <= flash_screen_frames - 1'b1;     // Stops at 0, no wrap
+        end
+    end
 
     always_ff @(posedge clk) begin
         vis_ack_q      <= audio_ack_toggle;
