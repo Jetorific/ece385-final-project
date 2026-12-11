@@ -27,22 +27,27 @@ static inline int16_t clamp16(int64_t x) {
 // 6 -> 5
 // 7 -> 7
 
-#define ADSR_CLK_HZ        100000000ULL   // oscillator bank AXI clock
+#define ADSR_TICK_HZ        (100000000ULL / 32)   // oscillator bank AXI clock
 #define ADSR_AMP_MAX       0x80000000ULL  // Q1.31 1.0, matches adsr.sv MAX
 #define ADSR_STEP_INSTANT  0xFFFFFFFFu    // same value as the AXI reset default
 
 // Calculates the multiplication constant factor to multiply the envelope by each clock in order to get a linear decay of 60 dB over time_ms
-static u32 adsr_ms_to_multiply_factor(u64 amplitude_span, u32 time_ms) {
-	if (time_ms == 0) return ADSR_STEP_INSTANT;
-	u64 cycles = (u64)time_ms * (ADSR_CLK_HZ / 1000);
-
-
-
-	u64 step   = (amplitude_span + cycles / 2) / cycles; // Round to nearest to get closest time, amplitude_span / cycles would be floor(amplitude_span / cycles) and would always underestimate
-	if (step == 0 && amplitude_span) step = 1;   // slowest rate the accumulator supports (~21.47 s for a full swing)
-	if (step > ADSR_STEP_INSTANT) step = ADSR_STEP_INSTANT;
-	return (u32)step;
+static u32 adrs_ms_to_decay_coeff(u32 time_ms) {
+    double n = time_ms * 1e-3 * ADSR_TICK_HZ;
+    if (n < 1.0) n = 1.0;
+    double c = -expm1(-3.0 * M_LN10 / n);
+    int e;
+    double f = frexp(c, &e);
+    u32 m = (u32)lround(f * 256.0);
+    int s = 8 - e;
+    if (m == 256) { 
+        m = 128; 
+        s--;
+    }
+    if (s < 16) s = 16;
+    return ((u32)s << 8) | m;
 }
+
 
 // amplitude_span / (time_ms in clocks), rounded; 0 ms -> instant
 static u32 adsr_ms_to_step(u64 amplitude_span, u32 time_ms) {
