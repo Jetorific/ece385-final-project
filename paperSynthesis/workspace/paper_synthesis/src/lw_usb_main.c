@@ -11,11 +11,11 @@
 #include "register_defs.h"
 #include "OV7670.h"
 #include "debug.h"
-
 #include "xparameters.h"
 #include <xgpio.h>
 #include <xuartlite.h>
 #include "xintc.h"
+#include "midi_cc.h"
 
 extern HID_DEVICE hid_device;
 extern BYTE usb_error;				// set in transfer.c when USB_STATE_ERROR is entered
@@ -89,6 +89,16 @@ void printMIDI (u32 data)
 	XGpio_DiscreteWrite(&Gpio_midi, 2, midi_toggle);
 }
 
+void updateCCParameters(int control_idx) {
+	switch (control_idx) {
+	case 0:
+		cam_status.threshold = midiCCBank[control_idx].value;
+		debug_messagef("Set threshold to %02x\r\n", cam_status.threshold);
+		set_status(cam_status);
+		break;
+	}
+}
+
 static int print_waveforms = 0;
 static u8 last_command;
 static int realtime_mode = 0;
@@ -133,15 +143,15 @@ void parse_command(u8 rcv_char) {
 	} else if (rcv_char == 'p') {
 		print_waveforms ^= 0x1;
 		print_waveforms &= 0x1;
-		xil_printf(print_waveforms ? "Waveform printing enabled.\r\n" : "Waveform printing disabled.\r\n");
+		debug_messagep(print_waveforms ? "Waveform printing enabled.\r\n" : "Waveform printing disabled.\r\n");
 	} else if (rcv_char == 'l') {
 		realtime_mode ^= 0x1;
 		realtime_mode &= 0x1;
 	} else if (rcv_char == 'c') {
-		xil_printf("initializing OV7670...\r\n");
+		debug_messagep("re-initializing OV7670...\r\n");
 			OV7670_init();
 	} else if (rcv_char == 'n') {
-		xil_printf("Normalizing resampled waveform.\r\n");
+		debug_messagep("Normalizing resampled waveform.\r\n");
 		waveform_normalize(&osc_waveform);
 		if (print_waveforms) {
 			waveform_print(&osc_waveform);
@@ -184,7 +194,7 @@ void handle_UART_msg(u8 msg_buf[UART_BYTE_NUM]) {
 int main() {
 
     init_platform();
-    xil_printf("Hello World\r\n");
+    debug_messagep("Hello World\r\n");
 
     adsr_write(10, 200, 100, 500, 0);	// Marimba
     adsr_write(1000, 1000, 80, 1000, 2);	// Long attack
@@ -283,19 +293,14 @@ int main() {
 					xil_printf("%x \r\n", rcode);
 					continue;
 				}
-				xil_printf("X displacement: ");
-				xil_printf("%d ", (signed char) buf.Xdispl);
-				xil_printf("Y displacement: ");
-				xil_printf("%d ", (signed char) buf.Ydispl);
-				xil_printf("Buttons: ");
-				xil_printf("%x\r\n", buf.button);
+				debug_messagepf("X displacement: %d  Y displacement: %d  Buttons: %x\r\n", (signed char) buf.Xdispl, (signed char) buf.Ydispl, buf.button);
 			}
 
 			else if (device == 4) {
 				rcode = MIDIPoll(MIDIbuf, sizeof(MIDIbuf), &len);
 				if (rcode == hrNAK) {continue;}
 				if (rcode) {
-				    xil_printf("MIDI poll error: %x\r\n", rcode);
+					debug_messagepf("MIDI poll error: %x\r\n", rcode);
 				    continue;
 				}
 //				xil_printf("Status: ");
@@ -306,25 +311,33 @@ int main() {
 //				xil_printf("%x\r\n", MIDIbuf[3]);
 
 				for (WORD i = 0; i + 3 < len; i += 4) {
-					BYTE code_index = MIDIbuf[i] & 0x0F; 					// Bitmask to get code index
-					if (code_index < 0x8 || code_index > 0xE) {continue;} 	// Accept code indexes for events we're interested in (note on/off, control change, program change, pitch bend, etc.)
-
 					// velocity, note, status, idk (MS to LS)
 					memcpy(&midi_data, &MIDIbuf[i], 4);
+//					xil_printf("%08x\r\n", midi_data);
+					int control_idx = handleCC(midi_data);
+					if (control_idx == -1) {
+						xil_printf("Unrecognized CC. %x\r\n", midi_data);
+					} else {
+						updateCCParameters(control_idx);
+					}
+
+					BYTE code_index = MIDIbuf[i] & 0x0F; 					// Bitmask to get code index
+					if (code_index < 0x8 || code_index > 0xE) {continue;} 	// Accept code indexes for events we're interested in (note on/off, control change, program change, pitch bend, etc.)
 					printMIDI(midi_data);
 				};
+//				xil_printf("\r\n");
 			}
 		} else if (GetUsbTaskState() == USB_STATE_ERROR) {
 			if (!errorflag) {
 				errorflag = 1;
-				xil_printf("USB Error State: err=0x%x last_state=0x%x\r\n", usb_error, last_usb_task_state);
+				debug_messagepf("USB Error State: err=0x%x last_state=0x%x\r\n", usb_error, last_usb_task_state);
 				//print out string descriptor here
 			}
 		} else //not in USB running state
 		{
 			printMIDI(0xBADBEEF5);
-			xil_printf("USB task state: ");
-			xil_printf("%x\r\n", GetUsbTaskState());
+			debug_messagep("USB task state: ");
+			debug_messagepf("%x\r\n", GetUsbTaskState());
 			if (runningdebugflag) {	//previously running, reset USB hardware just to clear out any funky state, HS/FS etc
 				runningdebugflag = 0;
 				MAX3421E_init();

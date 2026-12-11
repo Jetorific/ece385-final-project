@@ -102,7 +102,7 @@ int16_t hermite_interp(int16_t val0, int16_t val1, int16_t val2, int16_t val3, u
 
 int waveform_write(const Waveform * waveform, u8 channel) {
 	if (waveform->wave_end - waveform->wave_start + 1 != 1024) {
-		xil_printf("Waveforms must be 1024 samples to be written to the oscillator bank.\r\n");
+		debug_messagep("Waveforms must be 1024 samples to be written to the oscillator bank.\r\n");
 		return 0;
 	}
 	const int16_t * src_arr	= waveform->samples + waveform->wave_start;
@@ -113,7 +113,7 @@ int waveform_write(const Waveform * waveform, u8 channel) {
 
 		Xil_Out32(OSC_BASE + OSC_WAVETABLE + OSC_WAVE_SIZE*channel + i*4, data);
 	}
-	xil_printf("Written waveform to channel %d.\r\n", channel);
+	debug_messagepf("Written waveform to channel %d.\r\n", channel);
 	return 1;
 }
 
@@ -172,22 +172,22 @@ void waveform_resample(const Waveform * src, Waveform * const dst) {
 void waveform_print(const Waveform * waveform) {
 	int16_t avg_pos;
 	int prev_zero = 0;
-	xil_printf("idx \tavg_pos\r\n");
+	debug_messagep("idx \tavg_pos\r\n");
 	for (int i = waveform->wave_start; i < waveform->wave_end; i++) {
 		avg_pos = waveform->samples[i];
 		if (avg_pos) {
 			prev_zero = 0;
-			xil_printf("%03d \t%6d\r\n", i, avg_pos);
+			debug_messagepf("%03d \t%6d\r\n", i, avg_pos);
 		} else {
 			if (i == waveform->length-1) {
-				xil_printf("%03d \t%6d\r\n", i, avg_pos);
+				debug_messagepf("%03d \t%6d\r\n", i, avg_pos);
 			} else if (!prev_zero) {
-				xil_printf("%03d \t%6d\r\n\t\t\t...\r\n", i, avg_pos);
+				debug_messagepf("%03d \t%6d\r\n\t\t\t...\r\n", i, avg_pos);
 			}
 			prev_zero = 1;
 		}
 	}
-	xil_printf("Start: %d \t\tEnd: %d\r\n", waveform->wave_start, waveform->wave_end);
+	debug_messagepf("Start: %d \t\tEnd: %d\r\n", waveform->wave_start, waveform->wave_end);
 }
 
 // Needs waveform->samples to have NUM_COLS elements
@@ -207,7 +207,7 @@ int waveform_snapshot(Waveform * const waveform) {
     		xil_printf("Waiting for VS...\r\n");
     	}
     } while (vs != 1);
-    xil_printf("VS: %d\t\tCycles: %d\r\nCapturing waveform.\r\n", vs, cycles);
+    debug_messagepf("VS: %d\t\tCycles: %d\r\nCapturing waveform.\r\n", vs, cycles);
     Xil_Out32(CAM_BASE + CAM_CAPTURE, 0x1);
 
     const u32 MAGIC_SCALING_FACTOR 	= 65536/NUM_ROWS;	// Scaling 	[0, NUM_ROWS-1] to 	[0, 65535]
@@ -243,10 +243,10 @@ int waveform_snapshot(Waveform * const waveform) {
     }
 
     u16 nsamples = wave_end - wave_start + 1;
-    xil_printf("Waveform captured with %d samples. \r\n", nsamples);
+    debug_messagepf("Waveform captured with %d samples. \r\n", nsamples);
     Xil_Out32(CAM_BASE + CAM_CAPTURE, 0x0);
     if (nsamples < 100) {
-    	xil_printf("Not enough samples. Retrying in 10ms.");
+    	debug_messagep("Not enough samples. Retrying in 10ms.");
     	usleep(10000);
     	return waveform_snapshot(waveform);
     }
@@ -258,7 +258,7 @@ int waveform_snapshot(Waveform * const waveform) {
 
 int OV7670_init(void) {
     int st = XIic_DynInit(IIC_BASE);
-    xil_printf("IIC init: %d (0 = success)\r\n", st);
+    debug_messagepf("IIC init: %d (0 = success)\r\n", st);
 
     // NOTE: cam_status is not a direct mapping of the camera controller status register. 
     set_status(cam_status);
@@ -269,7 +269,7 @@ int OV7670_init(void) {
     u8 pid = 0, ver = 0;
     ov_read_to(REG_PID, &pid);
     ov_read_to(REG_VER, &ver);
-    xil_printf("Product ID: %02x %02x (expect 76 73)\r\n", pid, ver);
+    debug_messagepf("Product ID: %02x %02x (expect 76 73)\r\n", pid, ver);
     if (pid != 0x76 || ver != 0x73) return 0;
 
 #ifdef COLOR_BAR_TEST
@@ -323,7 +323,7 @@ int OV7670_init(void) {
     ov_write(REG_GFIX, 0x00); ov_write(0x6A, 0x40);	// Gain stuff
     ov_write(REG_COM13, COM13_GAMMA | COM13_UVSAT);
 
-    xil_printf("OV7670 configured.\r\n");
+    debug_messagep("OV7670 configured.\r\n");
     return 1;
 }
 
@@ -395,7 +395,7 @@ int ov_write(u8 reg, u8 val) {
         int ok = sccb_tx(buf, 2);
         usleep(1000);
         if (ok) return 1;
-        xil_printf("  retry %d: reg 0x%02x\r\n", attempt + 1, reg);
+        debug_messagepf("  retry %d: reg 0x%02x\r\n", attempt + 1, reg);
     }
     return 0;
 }
@@ -404,15 +404,15 @@ int ov_write(u8 reg, u8 val) {
 // Write a register, then read it back and compare under a mask.
 // mask = 0x00 skips the readback.
 int cfg(const char *msg, u8 reg, u8 val, u8 mask) {
-    xil_printf("%s [0x%02x <- 0x%02x]... ", msg, reg, val);
+	debug_messagepf("%s [0x%02x <- 0x%02x]... ", msg, reg, val);
     if (!ov_write(reg, val)) { xil_printf("WRITE FAILED\r\n"); return 0; }
     if (mask) {
         u8 rb = 0;
         usleep(20000);
-        if (!ov_read_to(reg, &rb))        { xil_printf("READBACK FAILED\r\n"); return 0; }
-        if ((rb & mask) != (val & mask))  { xil_printf("MISMATCH (read 0x%02x)\r\n", rb); return 0; }
+        if (!ov_read_to(reg, &rb))        { debug_messagep("READBACK FAILED\r\n"); return 0; }
+        if ((rb & mask) != (val & mask))  { debug_messagepf("MISMATCH (read 0x%02x)\r\n", rb); return 0; }
     }
-    xil_printf("ok\r\n");
+    debug_messagep("ok\r\n");
     return 1;
 }
 
