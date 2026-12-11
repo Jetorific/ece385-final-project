@@ -8,10 +8,6 @@
 #include <math.h>   // expm1, frexp, lround: link the "m" library (Vitis: C/C++ Build Settings > Linker > Libraries)
 
 //#define COLOR_BAR_TEST
-CameraStatus cam_status = {
-	.overlay 	= 1,	// Do overlay: 0 or 1
-	.threshold 	= 0x20	// Pixels less than this value are masked
-};
 
 static inline int16_t clamp16(int64_t x) {
     if (x >  32767) return  32767;
@@ -111,7 +107,7 @@ int waveform_write(const Waveform * waveform, u8 channel) {
 		debug_messagep("Waveforms must be 1024 samples to be written to the oscillator bank.\r\n");
 		return 0;
 	}
-	Xil_Out32(CAM_BASE + CAM_CHANNEL, channel);
+	set_channel(channel);
 	const int16_t * src_arr	= waveform->samples + waveform->wave_start;
 	for (int i = 0; i < 512; i++) {
 		int16_t sample0 = src_arr[i*2];
@@ -219,7 +215,7 @@ int waveform_snapshot(Waveform * const waveform, u8 channel) {
     debug_messagepf("VS: %d\t\tCycles: %d\r\nCapturing waveform.\r\n", vs, cycles);
     Xil_Out32(CAM_BASE + CAM_CAPTURE, 0x1);
 
-    Xil_Out32(CAM_BASE + CAM_CHANNEL, channel);
+    set_channel(channel);
 
     const u32 MAGIC_SCALING_FACTOR 	= 65536/NUM_ROWS;	// Scaling 	[0, NUM_ROWS-1] to 	[0, 65535]
     const u32 MAGIC_SHIFT			= 32768;			// Shifting [0, 65535] 		to 	[-32768, 32767]
@@ -288,7 +284,9 @@ int OV7670_init(void) {
     debug_messagepf("IIC init: %d (0 = success)\r\n", st);
 
     // NOTE: cam_status is not a direct mapping of the camera controller status register. 
-    set_status(cam_status);
+    set_threshold(0x20);
+    set_overlay(1);
+    set_level_guide(1);
 
     cfg("COM7: soft reset, restores all registers to defaults", REG_COM7, COM7_RESET, 0x00);
     usleep(100000);
@@ -444,8 +442,22 @@ int cfg(const char *msg, u8 reg, u8 val, u8 mask) {
 }
 
 
-// Sets the status register in the camera controller IP.
-void set_status(CameraStatus status) {
-    u32 status_reg = ((u32)status.overlay << 8) | status.threshold;
-    Xil_Out32(CAM_BASE + CAM_STATUS, status_reg);
+// Sets the threshold register in the camera controller IP.
+void set_threshold(u8 threshold) {
+    Xil_Out32(CAM_BASE + CAM_THRESHOLD, threshold);
+}
+
+// Sets the overlay register in the camera controller IP.
+void set_overlay(u8 overlay) {
+    Xil_Out32(CAM_BASE + CAM_OVERLAY, overlay);
+}
+
+// Sets the level guide register in the camera controller IP.
+void set_level_guide(u8 level_guide) {
+    Xil_Out32(CAM_BASE + CAM_LVL_GUIDE, level_guide);
+}
+
+// Sets the channel register in the camera controller IP.
+void set_channel(u8 channel) {
+	Xil_Out32(CAM_BASE + CAM_CHANNEL, channel);
 }

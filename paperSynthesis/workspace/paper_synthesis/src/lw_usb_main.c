@@ -89,36 +89,30 @@ void printMIDI (u32 data)
 	XGpio_DiscreteWrite(&Gpio_midi, 2, midi_toggle);
 }
 
-void updateCCParameters(int control_idx) {
-	switch (control_idx) {
-	case 0:
-		cam_status.threshold = midiCCBank[control_idx].value;
-		debug_messagef("Set threshold to %02x\r\n", cam_status.threshold);
-		set_status(cam_status);
-		break;
-	}
-}
-
 static int print_waveforms = 0;
 static u8 last_command;
 static int realtime_mode = 0;
 void parse_command(u8 rcv_char) {
 	if (rcv_char == 'w') {
-		cam_status.threshold += 0x01;
-		debug_messagepf("Set threshold to %02x\r\n", cam_status.threshold);
-		set_status(cam_status);
+		u8 threshold = Xil_In32(CAM_BASE + CAM_THRESHOLD);
+		threshold += 0x01;
+		debug_messagepf("Set threshold to %02x\r\n", threshold);
+		set_threshold(threshold);
 	} else if (rcv_char == 'W') {
-		cam_status.threshold += 0x10;
-		debug_messagepf("Set threshold to %02x\r\n", cam_status.threshold);
-		set_status(cam_status);
+		u8 threshold = Xil_In32(CAM_BASE + CAM_THRESHOLD);
+		threshold += 0x10;
+		debug_messagepf("Set threshold to %02x\r\n", threshold);
+		set_threshold(threshold);
 	} else if (rcv_char == 's') {
-		cam_status.threshold -= 0x01;
-		debug_messagepf("Set threshold to %02x\r\n", cam_status.threshold);
-		set_status(cam_status);
+		u8 threshold = Xil_In32(CAM_BASE + CAM_THRESHOLD);
+		threshold -= 0x01;
+		debug_messagepf("Set threshold to %02x\r\n", threshold);
+		set_threshold(threshold);
 	} else if (rcv_char == 'S') {
-		cam_status.threshold -= 0x10;
-		debug_messagepf("Set threshold to %02x\r\n", cam_status.threshold);
-		set_status(cam_status);
+		u8 threshold = Xil_In32(CAM_BASE + CAM_THRESHOLD);
+		threshold -= 0x10;
+		debug_messagepf("Set threshold to %02x\r\n", threshold);
+		set_threshold(threshold);
 	} else if (rcv_char == ' ') {
 		if (waveform_snapshot(&pixel_waveform, 0)) {
 			if (print_waveforms) {
@@ -171,6 +165,58 @@ void parse_command(u8 rcv_char) {
 	last_command = rcv_char;
 }
 
+static u8 last_channel = 0;
+
+void updateCCParameters(int control_idx) {
+	u8 value = midiCCBank[control_idx].value;
+	switch (control_idx) {
+		case 0:
+			debug_messagef("Set threshold to %02x\r\n", value);
+			set_threshold(value);
+			break;
+		case 17:
+			if (!value) break;
+			debug_messagepf("Switched view to user channel 0.");
+			set_channel(0);
+			break;
+		case 18:
+			if (!value) break;
+			debug_messagepf("Switched view to user channel 1.");
+			set_channel(1);
+			break;
+		case 19:
+			if (!value) break;
+			debug_messagepf("Switched view to user channel 2.");
+			set_channel(2);
+			break;
+		case 20:
+			if (!value) break;
+			debug_messagepf("Switched view to user channel 3.");
+			set_channel(3);
+			break;
+		case 25:
+			if (!value) break;
+			parse_command('0');
+			break;
+		case 26:
+			if (!value) break;
+			parse_command('1');
+			break;
+		case 27:
+			if (!value) break;
+			parse_command('2');
+			break;
+		case 28:
+			if (!value) break;
+			parse_command('3');
+			break;
+		case 24:
+			if (!value) break;
+			parse_command('c');
+			break;
+	}
+}
+
 static int retkey_flag = 0;
 void handle_UART_msg(u8 msg_buf[UART_BYTE_NUM]) {
 	u8 rcv_char = msg_buf[0];
@@ -208,12 +254,8 @@ int main() {
 
     adsr_write(3, 300, 50, 300, 3);	// Short attack, short decay/release
     adsr_write(3, 300, 50, 300, 7);	// Short attack, short decay/release
-    adsr_write(3, 300, 50, 300, 0);	// Short attack, short decay/release
-    adsr_write(3, 300, 50, 300, 1);	// Short attack, short decay/release
-    adsr_write(3, 300, 50, 300, 2);	// Short attack, short decay/release
-    adsr_write(3, 300, 50, 300, 4);	// Short attack, short decay/release
-    adsr_write(3, 300, 50, 300, 5);	// Short attack, short decay/release
-    adsr_write(3, 300, 50, 300, 6);	// Short attack, short decay/release
+
+//    adsr_write(1000, 1000, 20, 1000, 2);
 
 //    XGpio_Initialize(&Gpio_hex, XPAR_GPIO_USB_KEYCODE_DEVICE_ID);
 //   	XGpio_SetDataDirection(&Gpio_hex, 1, 0x00000000); //configure hex display GPIO
@@ -324,17 +366,20 @@ int main() {
 //				xil_printf("%x\r\n", MIDIbuf[3]);
 
 				for (WORD i = 0; i + 3 < len; i += 4) {
+					BYTE code_index = MIDIbuf[i] & 0x0F; 	// Bitmask to get code index
+
 					// velocity, note, status, idk (MS to LS)
 					memcpy(&midi_data, &MIDIbuf[i], 4);
 //					xil_printf("%08x\r\n", midi_data);
-					int control_idx = handleCC(midi_data);
-					if (control_idx == -1) {
-//						xil_printf("Unrecognized CC. %08x\r\n", midi_data);
-					} else {
-						updateCCParameters(control_idx);
+					if (code_index == 0xB) {
+						int control_idx = handleCC(midi_data);
+						if (control_idx == -1) {
+							xil_printf("Unrecognized CC. %08x\r\n", midi_data);
+						} else {
+							updateCCParameters(control_idx);
+						}
 					}
 
-					BYTE code_index = MIDIbuf[i] & 0x0F; 					// Bitmask to get code index
 					if (code_index < 0x8 || code_index > 0xE) {continue;} 	// Accept code indexes for events we're interested in (note on/off, control change, program change, pitch bend, etc.)
 					printMIDI(midi_data);
 				};

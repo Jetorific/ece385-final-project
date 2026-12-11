@@ -8,12 +8,6 @@
 
 // -- STRUCTS --
 typedef struct {
-    u8 overlay;    // 0 = no overlay, 1 = overlay
-    u8 threshold;  // Pixels less than this value are masked
-} CameraStatus;
-extern CameraStatus cam_status;
-
-typedef struct {
 	int16_t 	*samples;
 	const u16	length;
 	u16			wave_start;
@@ -40,8 +34,17 @@ int cfg(const char *msg, u8 reg, u8 val, u8 mask);
 // Initialize OV7670 camera device.
 int OV7670_init(void);
 
-// Sets the status register in the camera controller IP.
-void set_status(CameraStatus status);
+// Sets the threshold register in the camera controller IP.
+void set_threshold(u8 threshold);
+
+// Sets the overlay register in the camera controller IP.
+void set_overlay(u8 overlay);
+
+// Sets the level guide register in the camera controller IP.
+void set_level_guide(u8 level_guide);
+
+// Sets the channel register in the camera controller IP.
+void set_channel(u8 channel);
 
 // Takes a snapshot of the waveform being read from BRAM. Returns 1 on success, 0 on failure.
 int waveform_snapshot(Waveform * const waveform, u8 channel);

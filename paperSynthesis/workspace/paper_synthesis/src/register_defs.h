@@ -18,12 +18,14 @@
 #define ISR_TXERR  		0x02
 
 #define CAM_BASE 		XPAR_CAMERA_CONTROLLER_0_S00_AXI_BASEADDR
-#define CAM_STATUS		0x000	// Byte offset to status register			(RW)
+#define CAM_THRESHOLD	0x000	// Byte offset to threshold register		(RW)
 #define CAM_BRAM		0x400   // Byte offset to BRAM						(RW)
 #define CAM_FRAME_C		0x004	// Byte offset to frame count				(R)
 #define CAM_SYNC		0x008	// Byte offset to camera sync				(R)
 #define CAM_CAPTURE		0x00C	// Byte offset to capture image				(RW)
 #define CAM_CHANNEL		0x010	// Byte offset to channel select			(RW)
+#define CAM_LVL_GUIDE	0x014	// Byte offset to level guide register		(RW)
+#define CAM_OVERLAY		0x018	// Byte offset to overlay register			(RW)
 
 #define OSC_BASE 		XPAR_OSCILLATOR_BANK_0_S00_AXI_BASEADDR
 #define OSC_WAVETABLE	0x2000	// Byte offset to wavetables				(W)
