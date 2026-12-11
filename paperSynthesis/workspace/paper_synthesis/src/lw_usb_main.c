@@ -23,7 +23,23 @@ extern BYTE last_usb_task_state;	// state the error happened in
 
 //static XGpio Gpio_hex;
 static XGpio Gpio_midi;
-static u32 midi_toggle = 0; // Toggled whenever MIDI data is sent so the top level can detect messages
+
+// gpio_midi channel 2: SD card loader control
+#define SD_GPIO_CHANNEL	2
+#define SD_GPIO_RESET	0x1	// bit 0, output: hold SD loader in reset (active high)
+#define SD_GPIO_DONE	0x2	// bit 1, input: SD loader finished filling the BRAM at 0xC0000000
+
+// Pulse the SD loader reset to reload the BRAM from the SD card
+void sd_restart(void)
+{
+	XGpio_DiscreteWrite(&Gpio_midi, SD_GPIO_CHANNEL, SD_GPIO_RESET);
+	XGpio_DiscreteWrite(&Gpio_midi, SD_GPIO_CHANNEL, 0);
+}
+
+int sd_done(void)
+{
+	return (XGpio_DiscreteRead(&Gpio_midi, SD_GPIO_CHANNEL) & SD_GPIO_DONE) != 0;
+}
 
 static BYTE addr = 1; 				//hard-wired USB address
 const char* const devclasses[] = { " Uninitialized", " HID Keyboard", " HID Mouse", " Mass storage", "MIDI Device" };
@@ -85,8 +101,6 @@ void printMIDI (u32 data)
 	Xil_Out32(OSC_BASE + 0x00, data);
 	// Keeping legacy GPIO at the moment for testing
 	XGpio_DiscreteWrite (&Gpio_midi, 1, data);
-	midi_toggle ^= 0x00000001;
-	XGpio_DiscreteWrite(&Gpio_midi, 2, midi_toggle);
 }
 
 void updateCCParameters(int control_idx) {
@@ -219,6 +233,7 @@ int main() {
 //   	XGpio_SetDataDirection(&Gpio_hex, 2, 0x00000000); //configure hex display GPIO
 
     XGpio_Initialize(&Gpio_midi, XPAR_GPIO_MIDI_DEVICE_ID);
+    XGpio_SetDataDirection(&Gpio_midi, SD_GPIO_CHANNEL, SD_GPIO_DONE); // reset bit = output, done bit = input
 
     // UART initialization (for debugging)
     XUartLite_Initialize(&Uart, XPAR_UARTLITE_0_DEVICE_ID);

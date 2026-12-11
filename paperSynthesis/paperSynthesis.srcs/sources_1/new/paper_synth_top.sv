@@ -63,7 +63,13 @@ module paper_synth_top(
     input logic [7:0] S_CAM_DATA,
     inout wire S_CAM_SDA,
     inout wire S_CAM_SCL,
-    output logic S_CAM_XCLK
+    output logic S_CAM_XCLK,
+
+    // microSD socket (SPI mode)
+    output logic SD_CLK,   // SCLK
+    output logic SD_CMD,   // MOSI
+    input  logic SD_DQ0,   // MISO
+    output logic SD_DQ3    // CS, active low
 );
     logic sys_clk_100;
     logic sys_aresetn;
@@ -71,15 +77,13 @@ module paper_synth_top(
     assign sys_reset_ah = ~sys_aresetn;
 
     logic [31:0] midi_data;
-    logic midi_toggle_previous, midi_toggle;
-    logic midi_valid;
     logic [31:0] audio_hold;
     
     logic req_toggle;
     logic ack_toggle;
     
 //    logic [31:0] keycode0_gpio, keycode1_gpio;
-    logic clk_25MHz, clk_125MHz, clk_12MHz;
+    logic clk_25MHz, clk_125MHz, clk_12MHz, clk_50MHz;
     logic locked;
     logic [9:0] drawX, drawY;
     logic [31:0] ch0, ch1;
@@ -107,15 +111,6 @@ module paper_synth_top(
         end
     end
     
-    // MIDI is valid if midi_toggle has changed
-    always_ff @(posedge sys_clk_100) begin
-        if (sys_reset_ah)
-            midi_toggle_previous <= 1'b0;
-        else
-            midi_toggle_previous <= midi_toggle;
-    end
-    assign midi_valid = !sys_reset_ah && (midi_toggle ^ midi_toggle_previous);
-    
     //Keycode HEX drivers
     hex_driver HexA (
         .clk(Clk),
@@ -133,31 +128,69 @@ module paper_synth_top(
         .hex_grid(hex_gridB)
     );
     
-    logic midi_seen;
-    logic [7:0] midi_event_count;
-    
-    always_ff @(posedge sys_clk_100) begin
-        if (sys_reset_ah) begin
-            midi_seen        <= 1'b0;
-            midi_event_count <= '0;
-        end else if (midi_valid) begin
-            midi_seen        <= 1'b1;
-            midi_event_count <= midi_event_count + 1'b1;
-        end
+    // SD card loader -> BRAM port B (MicroBlaze reads it through axi_bram_ctrl_0 at 0xC0000000)
+    logic [31:0] addrb;
+    logic [31:0] dinb;
+    logic [3:0] web;
+    logic enb;
+
+    logic [24:0] ram_address;
+    logic [15:0] ram_data;
+    logic ram_we;
+    logic ram_init_done;
+
+    // gpio_midi channel 2: bit 0 = SD loader reset (MicroBlaze output), bit 1 = SD loader done (MicroBlaze input)
+    logic [1:0] gpio_sd_i, gpio_sd_o, gpio_sd_t;
+    logic sd_reset_req;
+    logic [1:0] sd_reset_sync;
+    logic sd_reset;
+
+    assign sd_reset_req = reset_ah | ~locked | ~sys_aresetn | gpio_sd_o[0];
+
+    // Reset comes from the 100 MHz MicroBlaze domain / async sources: assert immediately, release synchronously to clk_50MHz
+    always_ff @(posedge clk_50MHz or posedge sd_reset_req) begin
+        if (sd_reset_req)
+            sd_reset_sync <= 2'b11;
+        else
+            sd_reset_sync <= {sd_reset_sync[0], 1'b0};
     end
-    
+    assign sd_reset = sd_reset_sync[1];
+
+    assign gpio_sd_i = {ram_init_done, gpio_sd_o[0]};
+
+    // Byte address of the 32-bit word; MicroBlaze is little-endian, so even halfwords go in the low lanes
+    assign addrb = {5'b0, ram_address[24:1], 2'b0};
+    assign dinb = {ram_data, ram_data};
+    assign web = ram_we ? (ram_address[0] ? 4'b1100 : 4'b0011) : 4'b0000;
+    assign enb = 1'b1;
+
+    sdcard_init sdcard(
+        .clk50(clk_50MHz),
+        .reset(sd_reset),
+        .ram_we(ram_we),
+        .ram_address(ram_address),
+        .ram_data(ram_data),
+        .ram_op_begun(1'b1), // BRAM write completes in one cycle
+        .ram_init_done(ram_init_done),
+        .cs_bo(SD_DQ3),
+        .sclk_o(SD_CLK),
+        .mosi_o(SD_CMD),
+        .miso_i(SD_DQ0)
+    );
+
     assign led_o = {
-        6'b0,
-        midi_toggle,
-        midi_seen,
-        midi_event_count
+        15'b0,
+        ram_init_done
     };
-    
+
     mb_block mb_block_i (
         .clk_100MHz(Clk),
+        .clk_50MHz(clk_50MHz),
+        .addrb(addrb),
+        .dinb(dinb),
+        .web(web),
+        .enb(enb),
         .gpio_usb_int_tri_i(gpio_usb_int_tri_i),
-//        .gpio_usb_keycode_0_tri_o(keycode0_gpio),
-//        .gpio_usb_keycode_1_tri_o(keycode1_gpio),
         .gpio_usb_rst_tri_o(gpio_usb_rst_tri_o),
         .reset_rtl_0(~reset_ah), //Block designs expect active low reset, all other modules are active high
         .uart_rtl_0_rxd(uart_rtl_0_rxd),
@@ -167,7 +200,9 @@ module paper_synth_top(
         .usb_spi_sclk(usb_spi_sclk),
         .usb_spi_ss(usb_spi_ss),
         .gpio_midi_o_tri_o(midi_data),
-        .gpio_midi_toggle_tri_o(midi_toggle),
+        .gpio_sd_tri_i(gpio_sd_i),
+        .gpio_sd_tri_o(gpio_sd_o),
+        .gpio_sd_tri_t(gpio_sd_t),
         .sys_clk_100(sys_clk_100),
         .sys_aresetn(sys_aresetn),
         
@@ -203,6 +238,7 @@ module paper_synth_top(
         .clk_out2(clk_125MHz),
         .clk_out3(clk_12MHz), // Intended to be around 6.144MHz, actually 6.14754MHz.
         .clk_out4(S_CAM_XCLK),
+        .clk_out5(clk_50MHz),
         .reset(reset_ah),
         .locked(locked),
         .clk_in1(Clk) //Sync with MicroBlaze peripheral clock
