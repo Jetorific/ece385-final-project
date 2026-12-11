@@ -1,13 +1,10 @@
 `timescale 1 ns / 1 ps
 
-package common_pkg;
+// common_pkg (ADSR state_t) is declared in ADSR.sv, which is first in the compile order.
 
-    typedef enum logic [2:0] {IDLE, ATTACK, DECAY, SUSTAIN, RELEASE} state_t;
-
-endpackage
-
-
- module oscillator_bank_v1_0 #(
+ module oscillator_bank_v1_0
+    import common_pkg::*;
+ #(
     // Users to add parameters here
     parameter int NUM_OSCILLATORS = 4,
 
@@ -88,9 +85,9 @@ endpackage
         .bram_data_out(bram_data),
         .bram_strb(bram_strb),
         .attack_steps(attack_steps),
-        .decay_steps(decay_steps),
+        .decay_steps(decay_factor),
         .sustain_levels(sustain_levels),
-        .release_steps(release_steps),
+        .release_steps(release_factor),
 
         .S_AXI_ACLK    (s00_axi_aclk),
         .S_AXI_ARESETN (s00_axi_aresetn),
@@ -144,7 +141,7 @@ endpackage
     // ADSR data
     logic [39:0] sum [0:NUM_OSCILLATORS-1]; // To ADSR to go into next state logic
     logic [39:0] amp [0:NUM_OSCILLATORS-1]; // From ADSR
-    logic state_t states [0:NUM_OSCILLATORS-1]; // From ADSR
+    state_t      states [0:NUM_OSCILLATORS-1]; // From ADSR
     logic [15:0] envelope_gain [0:NUM_OSCILLATORS-1]; // From ADSR
 
 
@@ -416,20 +413,20 @@ endpackage
                 .Clk             (Clk),
                 .reset           (reset),
                 .count_increment (count_increment[i]),
-                .counter         (counter[i]),
+                .counter         (counter[i])
             );
 
             adsr u_adsr (
-                .clk(Clk),
-                .reset(reset),
-                .sustain_level   (sustain_levels[adsr_sel]),
-                .sum(sum[adsr_sel]),
-                .amp(amp[adsr_sel]),
-                .envelope(envelope_gain[i]),
-                .state(state),
+                .clk             (Clk),
+                .reset           (reset),
                 .gate            (voice_gate[i]),
+                .sustain_level   (sustain_levels[adsr_sel]),
+                .sum             (sum[i]),
+                .amp             (amp[i]),
+                .state           (states[i]),
+                .envelope        (envelope_gain[i]),
                 .free            (osc_free[i])
-            )
+            );
     
         end
     endgenerate
@@ -437,9 +434,13 @@ endpackage
     
     localparam int MIX_SHIFT = NUM_OSC_LOG2; // log2(NUM_OSCILLATORS) growth bits so the sum can't overflow
     localparam int LOWER_CEIL_BY = 1;
-    localparam int MIX_WIDTH = 32 + MIX_SHIFT;  
-    localparam int UPPER_CEIL = 1 << (MID_WIDTH - LOWER_CEIL_BY) - 1;
-    localparam int LOWER_CEIL = 1 << (MID_WIDTH - LOWER_CEIL_BY);
+    localparam int MIX_WIDTH = 32 + MIX_SHIFT;
+    // Mix is clipped to +/-2^CLIP_MSB. Wide signed constants, since 2^CLIP_MSB doesn't fit in a 32-bit int.
+    localparam int CLIP_MSB = MIX_WIDTH - 1 - LOWER_CEIL_BY;
+    localparam logic signed [MIX_WIDTH-1:0] UPPER_CEIL =  (MIX_WIDTH'(1) <<< CLIP_MSB) - 1;
+    localparam logic signed [MIX_WIDTH-1:0] LOWER_CEIL = -(MIX_WIDTH'(1) <<< CLIP_MSB);
+    initial assert (LOWER_CEIL_BY >= 0 && LOWER_CEIL_BY <= MIX_SHIFT)
+        else $fatal(1, "LOWER_CEIL_BY must be between 0 and log2(NUM_OSCILLATORS)");
 
     logic signed [MIX_WIDTH-1:0] mix_sum;
     logic signed [MIX_WIDTH-1:0] mix_accumulator;
@@ -455,18 +456,31 @@ endpackage
     logic use_user_q0, use_user_q1;   // sw[13] pipelined
     logic [NUM_OSC_LOG2-1:0] idx_q0, idx_q1, idx_q2, idx_q3;
 
-    always_ff @(posedge Clk) begin
-        // Stage 0: select oscillator, register the address, update envelope
-        case0(state[osc_switcher])
-            ATTACK:
-                sum <= amp + amp_step[adsr_sel];
-            DECAY: 
-                sum <= amp - amp[39:16] * decay_factor[adsr_sel][7:0] >> decay_factor[adsr_sel][13:8] - 16 // Don't need to do the full shift by s because we already dropped 16 bits in amp
-            RELEASE: 
-                sum <= amp - amp[39:16] * release_factor[adsr_sel][7:0] >> decay_factor[adsr_sel][13:8] - 16 // Don't need to do the full shift by s because we already dropped 16 bits in amp
-        endcase
+    // Stage 0 envelope update: one voice per clock, so all voices share one multiplier.
+    // Decay/release factor format: [13:8] = shift s (>= 16), [7:0] = mantissa m; each update does amp -= amp * m * 2^-s.
+    // Mux the factor first so DECAY and RELEASE share the same multiply.
+    logic [31:0] env_factor;
+    assign env_factor = (states[osc_switcher] == RELEASE) ? release_factor[adsr_sel] : decay_factor[adsr_sel];
 
-        rd_addr_q      <= {sw[15], sw[14], counter[osc_switcher][31:21]};
+    always_ff @(posedge Clk) begin
+        if (reset) begin
+            for (int i = 0; i < NUM_OSCILLATORS; i++)
+                sum[i] <= '0;
+        end else begin
+            // IDLE and SUSTAIN don't need a new sum, so it holds its value
+            unique0 case (states[osc_switcher])
+                ATTACK:
+                    sum[osc_switcher] <= amp[osc_switcher] + attack_steps[adsr_sel];
+                DECAY, RELEASE:
+                    // Don't need to do the full shift by s because we already dropped 16 bits in amp
+                    sum[osc_switcher] <= amp[osc_switcher] - ((amp[osc_switcher][39:16] * env_factor[7:0]) >> (env_factor[13:8] - 16));
+            endcase
+        end
+    end
+
+    always_ff @(posedge Clk) begin
+        // Stage 0: select oscillator, register the address
+        rd_addr_q     <= {sw[15], sw[14], counter[osc_switcher][31:21]};
         rd_addr_user_q <= {sw[15], sw[14], counter[osc_switcher][31:23]}; // Half as many samples, two per word
         half_sel_q0    <= counter[osc_switcher][22];
         use_user_q0    <= sw[13];
@@ -500,6 +514,11 @@ endpackage
             rd_data = rd_data_hr;
     end
 
+    // Stage 4 envelope product: signed 24 x 17 bits needs 41 bits. Full scale is 2^23 * 2^16 = 2^39,
+    // so after >>> 7 one voice contributes up to +/-2^32 to the mix.
+    logic signed [40:0] env_prod;
+    assign env_prod = $signed(osc_audio[idx_q3][31:8]) * $signed({1'b0, envelope_gain[idx_q3]});
+
     always_ff @(posedge Clk) begin
         if (reset) begin
             osc_switcher    <= 'b0;
@@ -512,7 +531,7 @@ endpackage
             osc_audio[idx_q1][15:0] <= rd_data; // Implement linear or hermite interpolation later
             idx_q2 <= idx_q1;
             // Stage 3: multiply by velocity
-            osc_audio[idx_q2] <= osc_audio[idx_q2][15:0] * $signed({'b0, velocity_gain[idx_q2]});
+            osc_audio[idx_q2] <= $signed(osc_audio[idx_q2][15:0]) * $signed({1'b0, voice_velocity[idx_q2]});
             idx_q3 <= idx_q2;
             // Stage 4: multiply by envelope and accumulate
             if (idx_q3 == 0) begin
@@ -523,16 +542,18 @@ endpackage
                 else   
                     mix_sum <= mix_accumulator;
 
-                mix_accumulator <= osc_audio[idx_q3][31:8] * $signed({'b0, envelope_gain[idx_q2]}) >> 7;
+                mix_accumulator <= MIX_WIDTH'(env_prod >>> 7);
             end else begin
-                mix_accumulator <= mix_accumulator +  osc_audio[idx_q3][31:8] * $signed({'b0, envelope_gain[idx_q2]}) >> 7;
+                mix_accumulator <= mix_accumulator + MIX_WIDTH'(env_prod >>> 7);
             end
 
             osc_switcher <= (osc_switcher == NUM_OSCILLATORS-1) ? '0 : osc_switcher + 1'b1;
         end
     end
 
-    assign audio_sig = mix_sum[MIX_WIDTH:MIX_SHIFT];
+    // One full-scale voice (+/-2^32 in the mix) comes out at +/-2^(32-MIX_SHIFT), e.g. 1/16 of full scale with 32 voices.
+    // The clip at +/-2^CLIP_MSB caps the output at +/-2^(31-LOWER_CEIL_BY).
+    assign audio_sig = mix_sum[MIX_WIDTH-1:MIX_SHIFT];
 
 
 
