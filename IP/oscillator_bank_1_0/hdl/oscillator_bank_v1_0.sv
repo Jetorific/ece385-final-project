@@ -1,5 +1,12 @@
 `timescale 1 ns / 1 ps
 
+package common_pkg;
+
+    typedef enum logic [2:0] {IDLE, ATTACK, DECAY, SUSTAIN, RELEASE} state_t;
+
+endpackage
+
+
  module oscillator_bank_v1_0 #(
     // Users to add parameters here
     parameter int NUM_OSCILLATORS = 4,
@@ -67,7 +74,7 @@
     logic [3:0]  bram_strb;
 
     // ADSR parameter registers, 8 of each, selected by sw[15:13] (same bits as wavetable select)
-    logic [7:0][31:0] attack_steps, decay_steps, sustain_levels, release_steps;
+    logic [7:0][31:0] attack_steps, decay_factor, sustain_levels, release_factor;
     logic [2:0] adsr_sel;
     assign adsr_sel = sw[15:13];
 
@@ -119,7 +126,6 @@
     logic [15:0] velocity_gain [0:127];
 
 
-
     logic signed [15:0] wavetable [0:2048*NUM_WAVETABLES-1];
     // User wavetables live in blk_mem_gen_0 (see instance below):
     //   1024 16-bit samples per table, packed 2 per 32-bit word -> 512 words per table, 2048 words total
@@ -135,8 +141,14 @@
     logic [NUM_OSCILLATORS-1:0] osc_free;               // One-cycle pulse from oscillator when release finishes
     logic [NUM_OSCILLATORS-1:0] free_pending;           // Release finished, waiting for freelist
     
+    // ADSR data
+    logic [39:0] sum [0:NUM_OSCILLATORS-1]; // To ADSR to go into next state logic
+    logic [39:0] amp [0:NUM_OSCILLATORS-1]; // From ADSR
+    logic state_t states [0:NUM_OSCILLATORS-1]; // From ADSR
+    logic [15:0] envelope_gain [0:NUM_OSCILLATORS-1]; // From ADSR
+
+
     logic [31:0] counter [0:NUM_OSCILLATORS-1];
-    logic signed [15:0] osc_sample [0:NUM_OSCILLATORS-1];
     logic signed [31:0] osc_audio  [0:NUM_OSCILLATORS-1];
     
     logic [NUM_OSC_LOG2-1:0] osc_switcher; // Switches between which oscillator is reading the wavetable
@@ -384,6 +396,17 @@
         end
     end
 
+
+
+
+
+
+
+
+
+
+
+
     generate
         for (genvar i = 0; i < NUM_OSCILLATORS; i++) begin : gen_oscillators
     
@@ -393,28 +416,33 @@
                 .Clk             (Clk),
                 .reset           (reset),
                 .count_increment (count_increment[i]),
-                .sample          (osc_sample[i]),
-                .gain            (voice_velocity[i]),
-                .gate            (voice_gate[i]),
-                .attack_step     (attack_steps[adsr_sel]),
-                .decay_step      (decay_steps[adsr_sel]),
-                .sustain_level   (sustain_levels[adsr_sel]),
-                .release_step    (release_steps[adsr_sel]),
-                .audio_sig       (osc_audio[i]),
                 .counter         (counter[i]),
-                .free            (osc_free[i])
             );
+
+            adsr u_adsr (
+                .clk(Clk),
+                .reset(reset),
+                .sustain_level   (sustain_levels[adsr_sel]),
+                .sum(sum[adsr_sel]),
+                .amp(amp[adsr_sel]),
+                .envelope(envelope_gain[i]),
+                .state(state),
+                .gate            (voice_gate[i]),
+                .free            (osc_free[i])
+            )
     
         end
     endgenerate
     
     
-    localparam int MIX_SHIFT = NUM_OSC_LOG2;
-    localparam int MIX_WIDTH = 32 + MIX_SHIFT;  // log2(NUM_OSCILLATORS) growth bits so the sum can't overflow
+    localparam int MIX_SHIFT = NUM_OSC_LOG2; // log2(NUM_OSCILLATORS) growth bits so the sum can't overflow
+    localparam int LOWER_CEIL_BY = 1;
+    localparam int MIX_WIDTH = 32 + MIX_SHIFT;  
+    localparam int UPPER_CEIL = 1 << (MID_WIDTH - LOWER_CEIL_BY) - 1;
+    localparam int LOWER_CEIL = 1 << (MID_WIDTH - LOWER_CEIL_BY);
 
     logic signed [MIX_WIDTH-1:0] mix_sum;
     logic signed [MIX_WIDTH-1:0] mix_accumulator;
-    logic signed [MIX_WIDTH-1:0] mix_scaled;
 
     
     // Pipelining for wavetable reads
@@ -425,10 +453,19 @@
     logic [31:0] user_word;           // BRAM read data, two packed samples (valid in stage 2)
     logic half_sel_q0, half_sel_q1;   // Which 16-bit half of the user word to use
     logic use_user_q0, use_user_q1;   // sw[13] pipelined
-    logic [NUM_OSC_LOG2-1:0] idx_q0, idx_q1;
+    logic [NUM_OSC_LOG2-1:0] idx_q0, idx_q1, idx_q2, idx_q3;
 
     always_ff @(posedge Clk) begin
-        // Stage 0: select oscillator, register the address
+        // Stage 0: select oscillator, register the address, update envelope
+        case0(state[osc_switcher])
+            ATTACK:
+                sum <= amp + amp_step[adsr_sel];
+            DECAY: 
+                sum <= amp - amp[39:16] * decay_factor[adsr_sel][7:0] >> decay_factor[adsr_sel][13:8] - 16 // Don't need to do the full shift by s because we already dropped 16 bits in amp
+            RELEASE: 
+                sum <= amp - amp[39:16] * release_factor[adsr_sel][7:0] >> decay_factor[adsr_sel][13:8] - 16 // Don't need to do the full shift by s because we already dropped 16 bits in amp
+        endcase
+
         rd_addr_q      <= {sw[15], sw[14], counter[osc_switcher][31:21]};
         rd_addr_user_q <= {sw[15], sw[14], counter[osc_switcher][31:23]}; // Half as many samples, two per word
         half_sel_q0    <= counter[osc_switcher][22];
@@ -436,6 +473,7 @@
         idx_q0         <= osc_switcher;
         // Stage 1: read from high-res wavetable (BRAM read of rd_addr_user_q happens in parallel)
         rd_data_hr     <= wavetable[rd_addr_q];
+        // At same time user_word is now valid from BRAM
         half_sel_q1    <= half_sel_q0;
         use_user_q1    <= use_user_q0;
         idx_q1         <= idx_q0;
@@ -461,9 +499,6 @@
         else
             rd_data = rd_data_hr;
     end
-    
-    logic signed [15:0] osc_audio_hi;
-    assign osc_audio_hi = osc_audio[idx_q1][31:16];  // Top 16 bits of enveloped output
 
     always_ff @(posedge Clk) begin
         if (reset) begin
@@ -471,22 +506,42 @@
             mix_sum         <= '0;
             mix_accumulator <= '0;
         end else begin
+            
+
             // Stage 2: update oscillator with new sample
-            osc_sample[idx_q1] <= rd_data; // Implement linear or hermite interpolation later
-            if (idx_q1 == 0) begin
-                mix_sum         <= mix_accumulator;
-                mix_accumulator <= MIX_WIDTH'(osc_audio_hi);
+            osc_audio[idx_q1][15:0] <= rd_data; // Implement linear or hermite interpolation later
+            idx_q2 <= idx_q1;
+            // Stage 3: multiply by velocity
+            osc_audio[idx_q2] <= osc_audio[idx_q2][15:0] * $signed({'b0, velocity_gain[idx_q2]});
+            idx_q3 <= idx_q2;
+            // Stage 4: multiply by envelope and accumulate
+            if (idx_q3 == 0) begin
+                if (mix_accumulator > UPPER_CEIL)
+                    mix_sum <= UPPER_CEIL;
+                else if (mix_accumulator < LOWER_CEIL)
+                    mix_sum <= LOWER_CEIL;
+                else   
+                    mix_sum <= mix_accumulator;
+
+                mix_accumulator <= osc_audio[idx_q3][31:8] * $signed({'b0, envelope_gain[idx_q2]}) >> 7;
             end else begin
-                mix_accumulator <= mix_accumulator + MIX_WIDTH'(osc_audio_hi);
+                mix_accumulator <= mix_accumulator +  osc_audio[idx_q3][31:8] * $signed({'b0, envelope_gain[idx_q2]}) >> 7;
             end
 
             osc_switcher <= (osc_switcher == NUM_OSCILLATORS-1) ? '0 : osc_switcher + 1'b1;
         end
     end
 
-    logic signed [MIX_WIDTH-1:0] mix_shifted;
-    assign mix_shifted = mix_sum <<< (16 - MIX_SHIFT);
-    assign audio_sig   = mix_shifted[31:0];
+    assign audio_sig = mix_sum[MIX_WIDTH:MIX_SHIFT];
+
+
+
+
+
+
+
+
+
 
     logic signed [31:0] audio_mix_q;   // registered mixed sample
     (* ASYNC_REG = "TRUE" *) logic [2:0] req_sync; // Prevent unwanted optimizations for the CDC (Clock Domain Crossing)

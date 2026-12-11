@@ -12,25 +12,25 @@
 //   release_step = sustain / (t_release / t_clk)
 // Envelope output is unsigned Q0.16 (16'hFFFF ~= 1.0), same format as velocity gain.
 
+logicparam logic [39:0] AMP_FLOOR = 1 << 29 // -60dB = 10^-3*2^39 <= 2^29
+
 module adsr(
     input  logic        clk,
     input  logic        reset,
     input  logic        gate,
-    input  logic [31:0] attack_step,
-    input  logic [31:0] decay_step,
     input  logic [31:0] sustain_level,
-    input  logic [31:0] release_step,
+    input logic [39:0] sum,
+    output logic [39:0] amp,
+    output common_pkg::state_t state,
     output logic [15:0] envelope,
     output logic        free
 );
-    localparam logic [31:0] MAX = 32'h8000_0000;
-
-    typedef enum logic [2:0] {IDLE, ATTACK, DECAY, SUSTAIN, RELEASE} state_t;
+    localparam logic [31:0] MAX = 40'h80_0000_0000;
 
     state_t      state, state_next;
-    logic [31:0] amp, amp_next;
+    logic [39:0] amp, amp_next;
     logic        gate_q;
-    logic [32:0] sum;   // 33 bits so add/subtract can't wrap
+    logic [39:0] sum;   // 33 bits so add/subtract can't wrap
 
     always_ff @(posedge clk) begin
         if (reset) begin
@@ -48,7 +48,6 @@ module adsr(
         state_next = state;
         amp_next   = amp;
         free       = 1'b0;
-        sum        = '0;
 
         if (gate && !gate_q) begin
             state_next = ATTACK;                        // (Re)trigger from current level
@@ -59,36 +58,32 @@ module adsr(
                 ATTACK: begin
                     if (!gate) state_next = RELEASE;
                     else begin
-                        sum = amp + attack_step;
                         if (sum >= MAX) begin
                             amp_next   = MAX;
                             state_next = DECAY;
                         end else
-                            amp_next = sum[31:0];
+                            amp_next = sum[39:0];
                     end
                 end
 
                 DECAY: begin
                     if (!gate) state_next = RELEASE;
                     else begin
-                        sum = {1'b0, amp} - decay_step;
-                        if (sum[32] || sum[31:0] <= sustain_level) begin // Underflow or reached sustain
-                            amp_next   = sustain_level;
+                        if (sum[32] || sum[39:0] <= sustain_level << 8) begin // Underflow or reached sustain
+                            amp_next   = sustain_level << 8;
                             state_next = SUSTAIN;
                         end else
-                            amp_next = sum[31:0];
+                            amp_next = sum[39:0];
                     end
                 end
 
                 SUSTAIN: begin
-                    amp_next = sustain_level;                   // Track live sustain changes
+                    amp_next = sustain_level << 8;                   // Track live sustain changes
                     if (!gate) state_next = RELEASE;
                 end
 
                 RELEASE: begin
-                    if (amp > release_step)
-                        amp_next = amp - release_step;
-                    else begin
+                    if (sum < AMP_FLOOR) begin
                         amp_next   = '0;
                         state_next = IDLE;
                         free       = 1'b1;
@@ -101,5 +96,5 @@ module adsr(
     end
 
     // Q1.31 (max 1.0) -> Q0.16, saturating 1.0 to 16'hFFFF
-    assign envelope = amp[31] ? 16'hFFFF : amp[30:15];
+    assign envelope = amp[39] ? 16'hFFFF : amp[39:24];
 endmodule
