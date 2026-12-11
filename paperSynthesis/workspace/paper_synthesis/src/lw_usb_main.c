@@ -16,6 +16,10 @@
 #include <xuartlite.h>
 #include "xintc.h"
 #include "midi_cc.h"
+#include "song.h"
+#include <xtmrctr.h>
+
+extern XTmrCtr Usb_timer;	// Free-running 100 MHz counter started by MAX3421E_init()
 
 extern HID_DEVICE hid_device;
 extern BYTE usb_error;				// set in transfer.c when USB_STATE_ERROR is entered
@@ -39,6 +43,19 @@ void sd_restart(void)
 int sd_done(void)
 {
 	return (XGpio_DiscreteRead(&Gpio_midi, SD_GPIO_CHANNEL) & SD_GPIO_DONE) != 0;
+}
+
+// Wait for the SD loader to finish, up to timeout_ms. Needs Usb_timer running (after MAX3421E_init).
+int sd_wait_done(u32 timeout_ms)
+{
+	u32 start = XTmrCtr_GetValue(&Usb_timer, 0);
+	while (!sd_done()) {
+		if (XTmrCtr_GetValue(&Usb_timer, 0) - start > timeout_ms * 100000u) {	// 100 MHz ticks
+			debug_messagep("SD: loader did not finish. Check the card is inserted.\r\n");
+			return 0;
+		}
+	}
+	return 1;
 }
 
 static BYTE addr = 1; 				//hard-wired USB address
@@ -178,6 +195,11 @@ void parse_command(u8 rcv_char) {
 		if (print_waveforms) {
 			waveform_print(&osc_waveform);
 		}
+	} else if (rcv_char == 'd') {
+		debug_messagep("Reloading song from SD card...\r\n");
+		sd_restart();
+		if (sd_wait_done(3000))
+			song_check();
 	} else if (rcv_char == '?') {
 		xil_printf("'w/W': +thresh\r\n");
 		xil_printf("'s/S': -thresh\r\n");
@@ -188,6 +210,7 @@ void parse_command(u8 rcv_char) {
 		xil_printf("'l': Toggle realtime mode\r\n");
 		xil_printf("'c': Reinitialize camera\r\n");
 		xil_printf("'n': Normalize resampled waveform\r\n");
+		xil_printf("'d': Reload song from SD card and check it\r\n");
 	}
 	last_command = rcv_char;
 }
@@ -383,6 +406,9 @@ int main() {
 	debug_messagep("Initializing OV7670...\r\n");
 	OV7670_init();
 	debug_messagep("Camera initialized.");
+	// The SD loader starts on its own at power-up, so it has usually finished by now
+	if (sd_wait_done(3000))
+		song_check();		// Prints first 16 bytes of file in SD card if readable
 
 	while (1) {
 		//A tick here means one loop through the USB main handler
@@ -422,34 +448,13 @@ int main() {
 //				printHex (kbdbuf.keycode[0] + (kbdbuf.keycode[1]<<8) + (kbdbuf.keycode[2]<<16) + + (kbdbuf.keycode[3]<<24), 1);
 				//Modify to output the last 2 keycodes on channel 2.
 				xil_printf("\r\n");
-			}
-
-//			else if (device == 2) {
-//				rcode = mousePoll(&buf);
-//				if (rcode == hrNAK) {
-//					//NAK means no new data
-//					continue;
-//				} else if (rcode) {
-//					xil_printf("Rcode: ");
-//					xil_printf("%x \r\n", rcode);
-//					continue;
-//				}
-//				debug_messagepf("X displacement: %d  Y displacement: %d  Buttons: %x\r\n", (signed char) buf.Xdispl, (signed char) buf.Ydispl, buf.button);
-//			}
-
-			else if (device == 4) {
+			} else if (device == 4) {
 				rcode = MIDIPoll(MIDIbuf, sizeof(MIDIbuf), &len);
 				if (rcode == hrNAK) {continue;}
 				if (rcode) {
 					debug_messagepf("MIDI poll error: %x\r\n", rcode);
 				    continue;
 				}
-//				xil_printf("Status: ");
-//				xil_printf("%x ", MIDIbuf[1]);
-//				xil_printf("Note Number: ");
-//				xil_printf("%x ", MIDIbuf[2]);
-//				xil_printf("Velocity: ");
-//				xil_printf("%x\r\n", MIDIbuf[3]);
 
 				for (WORD i = 0; i + 3 < len; i += 4) {
 					BYTE code_index = MIDIbuf[i] & 0x0F; 	// Bitmask to get code index

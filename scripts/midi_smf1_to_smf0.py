@@ -15,6 +15,9 @@ Usage:
 --strip keeps only channel messages (note on/off, CC, program change, pitch
 bend, aftertouch) and Set Tempo; other meta events and SysEx are dropped to
 save memory.
+
+--notes-only keeps only note on/off and Set Tempo, the smallest file the
+oscillator bank can play (it ignores every other message).
 """
 
 import argparse
@@ -110,14 +113,17 @@ def parse_track(track):
     return events, tick
 
 
-def keep_when_stripped(event):
+def keep_when_stripped(event, notes_only=False):
     status = event[0]
     if status < 0xF0:
-        return True
+        # The oscillator bank only acts on note on/off, so notes_only drops CC, program change,
+        # pitch bend and aftertouch too.
+        return not notes_only or (status & 0xF0) in (0x80, 0x90)
     return status == 0xFF and event[1] == META_SET_TEMPO
 
 
-def convert(data, strip=False):
+def convert(data, strip=False, notes_only=False):
+    strip = strip or notes_only
     chunks = list(read_chunks(data))
     if not chunks or chunks[0][0] != b"MThd":
         raise ValueError("not a Standard MIDI File (missing MThd)")
@@ -131,11 +137,13 @@ def convert(data, strip=False):
 
     merged = []  # (tick, track_index, order_within_track, event)
     end_tick = 0
+    dropped = 0
     for t_index, track in enumerate(tracks):
         events, track_end = parse_track(track)
         end_tick = max(end_tick, track_end)
         for order, (tick, event) in enumerate(events):
-            if strip and not keep_when_stripped(event):
+            if strip and not keep_when_stripped(event, notes_only):
+                dropped += 1
                 continue
             merged.append((tick, t_index, order, event))
 
@@ -157,6 +165,7 @@ def convert(data, strip=False):
         "format_in": fmt,
         "tracks_in": len(tracks),
         "events_out": len(merged),
+        "events_dropped": dropped,
         "division": division,
     }
     return header + track_chunk, stats
@@ -186,23 +195,44 @@ def main():
                         help="output .mid (default: <input>_smf0.mid)")
     parser.add_argument("--strip", action="store_true",
                         help="keep only channel messages and tempo changes")
+    parser.add_argument("--notes-only", action="store_true",
+                        help="like --strip, but also drop CC, program change, pitch bend and "
+                             "aftertouch: keep only note on/off and tempo (the oscillator bank "
+                             "ignores the rest)")
     parser.add_argument("--c-header", type=Path,
                         help="also write the result as a C byte array header")
     parser.add_argument("--array-name", default="midi_song",
                         help="C array name for --c-header (default: midi_song)")
+    parser.add_argument("--sd-image", type=Path,
+                        help="also write a copy padded with zeros to whole 512-byte sectors, "
+                             "for writing raw to the SD card with dd")
+    parser.add_argument("--max-bytes", type=int, default=0x4000,
+                        help="bytes the SD loader copies at boot, 2 * MAX_RAM_ADDRESS in "
+                             "sdcard_init.sv (default: 16384); warn if the song is bigger")
     args = parser.parse_args()
 
     out_path = args.output or args.input.with_name(args.input.stem + "_smf0.mid")
-    smf0, stats = convert(args.input.read_bytes(), strip=args.strip)
+    smf0, stats = convert(args.input.read_bytes(), strip=args.strip, notes_only=args.notes_only)
     out_path.write_bytes(smf0)
     division = stats["division"]
     timing = f"{division} ticks/quarter" if division < 0x8000 else "SMPTE timing"
+    dropped = f", {stats['events_dropped']} dropped" if stats["events_dropped"] else ""
     print(f"{args.input} (format {stats['format_in']}, {stats['tracks_in']} tracks) -> "
-          f"{out_path}: {stats['events_out']} events, {len(smf0)} bytes, {timing}")
+          f"{out_path}: {stats['events_out']} events{dropped}, {len(smf0)} bytes, {timing}")
+
+    if len(smf0) > args.max_bytes:
+        print(f"warning: {len(smf0)} bytes is more than the {args.max_bytes} bytes the SD loader "
+              f"copies at boot; the end of the song will be cut off"
+              + ("" if args.notes_only else " (try --notes-only)"), file=sys.stderr)
 
     if args.c_header:
         args.c_header.write_text(c_header(smf0, args.array_name), encoding="ascii")
         print(f"wrote {args.c_header}")
+
+    if args.sd_image:
+        padded = smf0 + bytes(-len(smf0) % 512)   # The player stops at the MTrk length, so zeros are ignored
+        args.sd_image.write_bytes(padded)
+        print(f"wrote {args.sd_image}: {len(padded) // 512} sectors ({len(padded)} bytes)")
 
 
 if __name__ == "__main__":
