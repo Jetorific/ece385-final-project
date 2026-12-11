@@ -224,9 +224,12 @@ void parse_command(u8 rcv_char) {
 		}
 	} else if (rcv_char == 'd') {
 		debug_messagep("Reloading song from SD card...\r\n");
+		song_stop();		// the reload overwrites the song memory
 		sd_restart();
 		if (sd_wait_done(3000))
 			song_check();
+	} else if (rcv_char == 'm') {
+		song_toggle();
 	} else if (rcv_char == '?') {
 		xil_printf("'w/W': +thresh\r\n");
 		xil_printf("'s/S': -thresh\r\n");
@@ -238,6 +241,7 @@ void parse_command(u8 rcv_char) {
 		xil_printf("'c': Reinitialize camera\r\n");
 		xil_printf("'n': Normalize resampled waveform\r\n");
 		xil_printf("'d': Reload song from SD card and check it\r\n");
+		xil_printf("'m': Play/stop the song from the SD card\r\n");
 	}
 	last_command = rcv_char;
 }
@@ -403,8 +407,13 @@ int main() {
 	XIntc_Initialize(&Intc, XPAR_INTC_0_DEVICE_ID);
 	XIntc_Connect(&Intc, XPAR_INTC_0_UARTLITE_0_VEC_ID,
 				  (XInterruptHandler)XUartLite_InterruptHandler, &Uart);
+	// Song playback: counter 1 of the AXI timer interrupts at each event's time
+	song_player_init(&Usb_timer, printMIDI);
+	XIntc_Connect(&Intc, XPAR_INTC_0_TMRCTR_0_VEC_ID,
+				  (XInterruptHandler)XTmrCtr_InterruptHandler, &Usb_timer);
 	XIntc_Start(&Intc, XIN_REAL_MODE);
 	XIntc_Enable(&Intc, XPAR_INTC_0_UARTLITE_0_VEC_ID);
+	XIntc_Enable(&Intc, XPAR_INTC_0_TMRCTR_0_VEC_ID);
 
 	XUartLite_SetRecvHandler(&Uart, RecvHandler, &Uart);
 	XUartLite_EnableInterrupt(&Uart);
