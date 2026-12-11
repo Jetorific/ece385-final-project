@@ -80,6 +80,19 @@ BYTE GetDriverandReport() {
 	return device;
 }
 
+void updateChannelDisp(u8 channel) {
+	int is_user = channel > 3;
+	if (is_user) {
+		debug_puts(0, 2, "User", 1);
+	} else {
+		debug_puts(0, 2, "HRes", 0);
+	}
+	debug_puts(0, 7, "channel", 0);
+	debug_putc(1, 2, '[', is_user);
+	debug_putc(1, 3, '0' + channel - (is_user ? 4 : 0), is_user);
+	debug_putc(1, 4, ']', is_user);
+}
+
 void printMIDI (u32 data)
 {
 	Xil_Out32(OSC_BASE + 0x00, data);
@@ -165,6 +178,9 @@ void parse_command(u8 rcv_char) {
 	last_command = rcv_char;
 }
 
+static int sustain_notes = 0;
+static int inject_channel = 0;
+static u8 injected_channel = 0;
 static u8 last_channel = 0;
 
 void updateCCParameters(int control_idx) {
@@ -177,42 +193,96 @@ void updateCCParameters(int control_idx) {
 		case 17:
 			if (!value) break;
 			debug_messagepf("Switched view to user channel 0.");
+			injected_channel = 4;
+			if (inject_channel) {updateChannelDisp(injected_channel);}
 			set_channel(0);
 			break;
 		case 18:
 			if (!value) break;
 			debug_messagepf("Switched view to user channel 1.");
+			injected_channel = 5;
+			if (inject_channel) {updateChannelDisp(injected_channel);}
 			set_channel(1);
 			break;
 		case 19:
 			if (!value) break;
 			debug_messagepf("Switched view to user channel 2.");
+			injected_channel = 6;
+			if (inject_channel) {updateChannelDisp(injected_channel);}
 			set_channel(2);
 			break;
 		case 20:
 			if (!value) break;
 			debug_messagepf("Switched view to user channel 3.");
+			injected_channel = 7;
+			if (inject_channel) {updateChannelDisp(injected_channel);}
 			set_channel(3);
 			break;
 		case 25:
 			if (!value) break;
+			injected_channel = 4;
+			if (inject_channel) {updateChannelDisp(injected_channel);}
 			parse_command('0');
 			break;
 		case 26:
 			if (!value) break;
+			injected_channel = 5;
+			if (inject_channel) {updateChannelDisp(injected_channel);}
 			parse_command('1');
 			break;
 		case 27:
 			if (!value) break;
+			injected_channel = 6;
+			if (inject_channel) {updateChannelDisp(injected_channel);}
 			parse_command('2');
 			break;
 		case 28:
 			if (!value) break;
+			injected_channel = 7;
+			if (inject_channel) {updateChannelDisp(injected_channel);}
 			parse_command('3');
 			break;
 		case 24:
 			if (!value) break;
 			parse_command('c');
+			break;
+		case 32:
+			if (!value) break;
+			for (int i = 0; i < 32; i++) {
+				printMIDI(0x01009009 | (i << 16));
+			}
+			for (int i = 0; i < 32; i++) {
+				printMIDI(0x01008008 | (i << 16));
+			}
+			break;
+		case 31:
+			if (!value) {sustain_notes = 0; break;}
+			sustain_notes = 1;
+			break;
+		case 23:
+			if (!value) {break;}
+			inject_channel ^= 0x1;
+			if (inject_channel) {
+				debug_puts(0, DEBUG_COLS-18-1, "Overriding channel", 0);
+			} else {
+				debug_puts(0, DEBUG_COLS-18-1, "                  ", 0);
+			}
+			break;
+		case 22:
+			if (!value) {break;}
+			if (++injected_channel > 7) {injected_channel = 0;}
+			if (inject_channel) {
+				updateChannelDisp(injected_channel);
+				if (injected_channel > 3) {set_channel(injected_channel - 4);}
+			}
+			break;
+		case 30:
+			if (!value) {break;}
+			if (injected_channel-- == 0) {injected_channel = 7;}
+			if (inject_channel) {
+				updateChannelDisp(injected_channel);
+				if (injected_channel > 3) {set_channel(injected_channel - 4);}
+			}
 			break;
 	}
 }
@@ -298,6 +368,7 @@ int main() {
 	debug_messagep("Initializing OV7670...\r\n");
 	OV7670_init();
 	debug_messagep("Camera initialized.");
+
 	while (1) {
 		//A tick here means one loop through the USB main handler
 //		xil_printf(".");
@@ -381,6 +452,12 @@ int main() {
 					}
 
 					if (code_index < 0x8 || code_index > 0xE) {continue;} 	// Accept code indexes for events we're interested in (note on/off, control change, program change, pitch bend, etc.)
+					if (sustain_notes && code_index == 0x8) {continue;}
+					if (inject_channel) {midi_data = (midi_data & 0xFFFFF0FF) | (injected_channel << 8);}
+					if (code_index == 0x9) {
+						last_channel = (midi_data >> 8) & 0xF;
+						updateChannelDisp(last_channel);
+					}
 					printMIDI(midi_data);
 				};
 //				xil_printf("\r\n");
