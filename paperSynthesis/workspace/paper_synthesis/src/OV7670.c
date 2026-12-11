@@ -5,6 +5,7 @@
 #include "sleep.h"
 #include "xil_io.h"
 #include "debug.h"
+#include <math.h>   // expm1, frexp, lround: link the "m" library (Vitis: C/C++ Build Settings > Linker > Libraries)
 
 //#define COLOR_BAR_TEST
 CameraStatus cam_status = {
@@ -27,34 +28,47 @@ static inline int16_t clamp16(int64_t x) {
 // 6 -> 5
 // 7 -> 7
 
-#define ADSR_TICK_HZ        (100000000ULL / 32)   // oscillator bank AXI clock
-#define ADSR_AMP_MAX       0x80000000ULL  // Q1.31 1.0, matches adsr.sv MAX
-#define ADSR_STEP_INSTANT  0xFFFFFFFFu    // same value as the AXI reset default
+#define ADSR_TICK_HZ       (100000000ULL / 32)   // ADSR update rate: AXI clock / NUM_OSCILLATORS (one voice updated per clock)
+#define ADSR_AMP_MAX       (1ULL << 39)          // Q1.39 1.0, matches adsr.sv MAX (envelope amplitude)
+#define ADSR_SUSTAIN_MAX   0x80000000ULL         // Q1.31 1.0, sustain register format (hardware shifts it up to Q1.39)
+#define ADSR_STEP_INSTANT  0xFFFFFFFFu           // same value as the AXI reset default
 
-// Calculates the multiplication constant factor to multiply the envelope by each clock in order to get a linear decay of 60 dB over time_ms
-static u32 adrs_ms_to_decay_coeff(u32 time_ms) {
-    double n = time_ms * 1e-3 * ADSR_TICK_HZ;
+#ifndef M_LN10
+#define M_LN10 2.30258509299404568402            // Not defined by math.h under strict ANSI builds
+#endif
+
+// Decay/release coefficient for a dB-linear (exponential) fall.
+// time_ms is the time to fall 60 dB from full scale, NOT the time to reach the sustain level.
+// A decay reaches sustain after time_ms * (-sustain_dB / 60), e.g. sustain 10% (-20 dB) is reached at time_ms / 3.
+// Each ADSR tick the hardware does amp -= amp * c, with c = m * 2^-s.
+// Register format: [13:8] = s, [7:0] = m (128..255).
+static u32 adsr_ms_to_decay_coeff(u32 time_ms) {
+    double n = time_ms * 1e-3 * ADSR_TICK_HZ;    // ticks to fall 60 dB
     if (n < 1.0) n = 1.0;
-    double c = -expm1(-3.0 * M_LN10 / n);
+    double c = -expm1(-3.0 * M_LN10 / n);       // c = 1 - 10^(-3/n), so (1-c)^n = 10^-3 (-60 dB)
     int e;
-    double f = frexp(c, &e);
+    double f = frexp(c, &e);                     // c = f * 2^e, f in [0.5, 1)
     u32 m = (u32)lround(f * 256.0);
     int s = 8 - e;
-    if (m == 256) { 
-        m = 128; 
+    if (m == 256) {
+        m = 128;
         s--;
     }
+    // The hardware drops the low 16 bits of amp before multiplying, so s must be >= 16.
+    // Clamping s without adjusting m makes c smaller, so the fastest possible fall is
+    // m=128, s=16 (c = 2^-9): ~3.5k ticks = ~1.1 ms to -60 dB. Anything shorter than
+    // ~1.1 ms (including 0 ms) comes out at ~1.1 ms.
     if (s < 16) s = 16;
     return ((u32)s << 8) | m;
 }
 
 
-// amplitude_span / (time_ms in clocks), rounded; 0 ms -> instant
+// Attack step: amplitude_span / (time_ms in ADSR ticks), rounded; 0 ms -> instant
 static u32 adsr_ms_to_step(u64 amplitude_span, u32 time_ms) {
-	if (time_ms == 0) return ADSR_STEP_INSTANT;
-	u64 cycles = (u64)time_ms * (ADSR_CLK_HZ / 1000);
+	if (time_ms == 0) return ADSR_STEP_INSTANT;  // 2^39 / 2^32 = 128 ticks = ~41 us for a full swing
+	u64 cycles = (u64)time_ms * (ADSR_TICK_HZ / 1000);
 	u64 step   = (amplitude_span + cycles / 2) / cycles; // Round to nearest to get closest time, amplitude_span / cycles would be floor(amplitude_span / cycles) and would always underestimate
-	if (step == 0 && amplitude_span) step = 1;   // slowest rate the accumulator supports (~21.47 s for a full swing)
+	if (step == 0 && amplitude_span) step = 1;   // slowest rate the accumulator supports
 	if (step > ADSR_STEP_INSTANT) step = ADSR_STEP_INSTANT;
 	return (u32)step;
 }
@@ -66,21 +80,25 @@ static u8 adsr_slot(u8 channel) {
 	return (channel < 4) ? (u8)(channel * 2) : (u8)((channel - 4) * 2 + 1);
 }
 
-// Times in milliseconds, sustain in percent of full amplitude (0-100).
+// Times in milliseconds, sustain in percent of full amplitude (0-100, linear amplitude).
+//   attack_ms:  linear rise from 0 to full scale.
+//   decay_ms:   time to fall 60 dB from full scale (dB-linear). It stops early at the sustain level,
+//               which it reaches after decay_ms * (-sustain_dB / 60).
+//   release_ms: time to fall 60 dB from full scale (dB-linear). The voice is freed at -60 dB, so a
+//               release starting from sustain takes release_ms * (60 + sustain_dB) / 60.
 void adsr_write(u32 attack_ms, u32 decay_ms, u32 sustain_pct, u32 release_ms, u8 channel) {
 	if (sustain_pct > 100) sustain_pct = 100;
-	u64 sustain_level = ADSR_AMP_MAX * sustain_pct / 100;
-	u64 release_ref   = sustain_level ? sustain_level : ADSR_AMP_MAX;
+	u64 sustain_level = ADSR_SUSTAIN_MAX * sustain_pct / 100;
 
-	u32 attack_step  = adsr_ms_to_step(ADSR_AMP_MAX, attack_ms);
-	u32 decay_step   = adsr_ms_to_step(ADSR_AMP_MAX - sustain_level, decay_ms);
-	u32 release_step = adsr_ms_to_step(release_ref, release_ms);
+	u32 attack_step   = adsr_ms_to_step(ADSR_AMP_MAX, attack_ms);
+	u32 decay_coeff   = adsr_ms_to_decay_coeff(decay_ms);
+	u32 release_coeff = adsr_ms_to_decay_coeff(release_ms);
 
 	u8 slot = adsr_slot(channel);
 	Xil_Out32(OSC_BASE + OSC_ENV_A + 4*slot, attack_step);
-	Xil_Out32(OSC_BASE + OSC_ENV_D + 4*slot, decay_step);
+	Xil_Out32(OSC_BASE + OSC_ENV_D + 4*slot, decay_coeff);
 	Xil_Out32(OSC_BASE + OSC_ENV_S + 4*slot, (u32)sustain_level);
-	Xil_Out32(OSC_BASE + OSC_ENV_R + 4*slot, release_step);
+	Xil_Out32(OSC_BASE + OSC_ENV_R + 4*slot, release_coeff);
 }
 
 int16_t hermite_interp(int16_t val0, int16_t val1, int16_t val2, int16_t val3, u16 sample_offset) {
