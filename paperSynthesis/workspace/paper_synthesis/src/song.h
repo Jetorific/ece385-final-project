@@ -3,6 +3,7 @@
 
 #include "xil_types.h"
 #include "xparameters.h"
+#include "xtmrctr.h"
 
 // Song memory: the SD loader copies the start of the SD card (raw, no filesystem) into the BRAM
 // behind axi_bram_ctrl_0 at boot, and the MicroBlaze reads it from there.
@@ -22,5 +23,20 @@ u8 song_byte(u32 offset);
 // Check the loaded data is a format 0 Standard MIDI File that fits in SONG_MAX_BYTES and print
 // its header over the UART. Returns 1 if it is playable, 0 otherwise.
 int song_check(void);
+
+// -- Playback --
+// Events are timed by counter 1 of the AXI timer (counter 0 is the USB clock) and sent one
+// at a time to send(), packed like a USB-MIDI packet: d2 << 24 | d1 << 16 | status << 8 | cin.
+// Connect XTmrCtr_InterruptHandler with the same timer to XPAR_INTC_0_TMRCTR_0_VEC_ID.
+// The timer must be initialized (MAX3421E_init()) before song_play().
+
+void song_player_init(XTmrCtr *timer, void (*send)(u32 usb_midi_packet));
+
+// Check the song and play it from the start. Returns 0 if the song is not playable.
+int  song_play(void);
+// Stop playback and note-off every note the song left on. Safe to call when not playing.
+void song_stop(void);
+void song_toggle(void);
+int  song_is_playing(void);
 
 #endif // _SONG_H_

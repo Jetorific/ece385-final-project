@@ -1,7 +1,8 @@
 #ifndef _MIDI_CC_H_
 #define _MIDI_CC_H_
 
-#define NUM_CONTROLS	33
+#define NUM_CONTROLS	34
+#define SONG_PLAY_CC_IDX	33
 
 typedef struct {
 	const u8 CC;	// Control code
@@ -49,13 +50,17 @@ MIDICC midiCCBank[NUM_CONTROLS] = {
 		{ .CC = 34, .chn = 0xD, .value = 0 },	// 31
 		{ .CC = 35, .chn = 0xD, .value = 0 },	// 32
 
+		// Song playback start/stop. TODO: set the button's CC and channel. CC 0xFF never
+		// matches (CC numbers are 7-bit), so this does nothing until it is filled in.
+		{ .CC = 0xFF, .chn = 0xF, .value = 0 },	// 33 = SONG_PLAY_CC_IDX
+
 		// Buttons
 		//  Record button has 2nd digit 5
 		//  Left button has 2nd digit 1
 		//  Right button has 2nd digit 2
 		//  Loop button has 2nd digit 3
-//		{ .CC = 0x2F, .chn = 0x0, .value = 0},	// 33	ALL BUTTONS UPDATE THIS
-//		{ .CC = 0x76, .chn = 0xF, .value = 0}	// 34	Panic button}
+//		{ .CC = 0x2F, .chn = 0x0, .value = 0},	// 34	ALL BUTTONS UPDATE THIS
+//		{ .CC = 0x76, .chn = 0xF, .value = 0}	// 35	Panic button}
 };
 
 int handleCC(u32 message) {
