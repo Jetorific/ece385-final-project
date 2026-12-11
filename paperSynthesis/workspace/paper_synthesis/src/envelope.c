@@ -3,10 +3,19 @@
 #include "register_defs.h"
 
 const Envelope envelopeBank[NUM_ENVELOPES] = {
-		{ .name = "Marimba", .attack = 10, 	.decay = 200, 	.sustain = 100, .release = 500 	},		// Marimba
+		{ .name = "Vibraphone", .attack = 10, 	.decay = 1500, 	.sustain = 0, .release = 1500 	},		// Marimba
 		{ .name = "Long attack", .attack = 1000, 	.decay = 1000, 	.sustain = 80, 	.release = 1000 },		// Long attack
 		{ .name = "Long decay", .attack = 5, 		.decay = 1200, 	.sustain = 0, 	.release = 1200 },		// Short attack, long decay/release
-		{ .name = "Short decay", .attack = 3, 		.decay = 300, 	.sustain = 50, 	.release = 300 	}		// Short attack, short decay/release
+		{ .name = "Short decay", .attack = 3, 		.decay = 300, 	.sustain = 50, 	.release = 300 	},		// Short attack, short decay/release
+		// Piano: hammer strike, then the string rings away over ~7 s while held. Letting go drops the damper.
+		{ .name = "Piano", .attack = 2, 		.decay = 7000, 	.sustain = 0, 	.release = 350 	},
+		// Organ: pipes speak at full volume as long as the key is down and stop almost at once.
+		//   The attack/release are a few ms rather than 0 so the start and end don't click.
+		{ .name = "Organ", .attack = 8, 		.decay = 100, 	.sustain = 100, .release = 40 	},
+		// Bass: punchy pluck that settles to a solid hold (35% = -9 dB, reached after ~230 ms), muted on release.
+		{ .name = "Bass", .attack = 3, 		.decay = 1500, 	.sustain = 35, 	.release = 80 	},
+		// Brass: slower swell into a short accent, easing to 70% (-3 dB after ~80 ms), short tail.
+		{ .name = "Brass", .attack = 70, 		.decay = 1500, 	.sustain = 70, 	.release = 180 	}
 };
 
 u8 envelopeSelections[8] = {

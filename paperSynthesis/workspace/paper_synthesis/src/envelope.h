@@ -11,7 +11,7 @@ typedef struct {
 	u32 release;	// Release in milliseconds
 } Envelope;
 
-#define NUM_ENVELOPES 	4
+#define NUM_ENVELOPES 	8
 
 #define HRES0			0
 #define HRES1			1

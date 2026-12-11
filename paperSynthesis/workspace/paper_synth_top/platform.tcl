@@ -88,3 +88,14 @@ platform config -updatehw {X:/Xilinx/VivadoProjects/final-project/paperSynthesis
 platform clean
 platform clean
 platform generate
+platform config -updatehw {X:/Xilinx/VivadoProjects/final-project/paperSynthesis/paper_synth_top.xsa}
+platform clean
+platform generate
+platform config -updatehw {C:/Users/jettr/Downloads/paper_synth_top (1).xsa}
+platform clean
+platform generate
+platform active {paper_synth_top}
+platform config -updatehw {X:/Xilinx/VivadoProjects/final-project/paperSynthesis/paper_synth_top.xsa}
+platform clean
+platform clean
+platform generate
