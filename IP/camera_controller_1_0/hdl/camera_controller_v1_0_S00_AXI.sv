@@ -29,7 +29,7 @@ module camera_controller_v1_0_S00_AXI #(
     
     output logic [9:0]                          dbg_addr,
     output logic [31:0]                         dbg_data,
-    output logic                                dbg_we,
+    output logic [3:0]                          dbg_we,
     // User ports ends
     // Do not modify the ports beyond this line
 

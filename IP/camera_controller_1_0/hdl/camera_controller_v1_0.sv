@@ -134,7 +134,7 @@ module camera_controller_v1_0 #(
     
     logic [9:0]  dbg_addra;
     logic [31:0] dbg_wr_data;
-    logic        dbg_wea;
+    logic [3:0]  dbg_wea;
     
     logic [9:0]  dbg_addrb;
     logic [31:0] dbg_rd_data;

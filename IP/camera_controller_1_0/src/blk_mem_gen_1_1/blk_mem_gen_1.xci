@@ -5,7 +5,7 @@
     "cell_name": "threshold_counts",
     "component_reference": "xilinx.com:ip:blk_mem_gen:8.4",
     "ip_revision": "5",
-    "gen_directory": "../../../../../../../xilinx/vivadoprojects/final-project/papersynthesis/papersynthesis.tmp/oscillator_bank_v1_0_project/oscillator_bank_v1_0_project.tmp/camera_controller_v1_0_project/camera_controller_v1_0_project.gen/sources_1/ip/blk_mem_gen_1",
+    "gen_directory": "../../../../../../../xilinx/vivadoprojects/final-project/papersynthesis/papersynthesis.tmp/camera_controller_v1_0_project/camera_controller_v1_0_project.gen/sources_1/ip/blk_mem_gen_1",
     "parameters": {
       "component_parameters": {
         "Component_Name": [ { "value": "blk_mem_gen_1", "resolve_type": "user", "usage": "all" } ],
@@ -177,7 +177,7 @@
         "IPCONTEXT": [ { "value": "IP_Flow" } ],
         "IPREVISION": [ { "value": "5" } ],
         "MANAGED": [ { "value": "TRUE" } ],
-        "OUTPUTDIR": [ { "value": "../../../../../../../xilinx/vivadoprojects/final-project/papersynthesis/papersynthesis.tmp/oscillator_bank_v1_0_project/oscillator_bank_v1_0_project.tmp/camera_controller_v1_0_project/camera_controller_v1_0_project.gen/sources_1/ip/blk_mem_gen_1" } ],
+        "OUTPUTDIR": [ { "value": "../../../../../../../xilinx/vivadoprojects/final-project/papersynthesis/papersynthesis.tmp/camera_controller_v1_0_project/camera_controller_v1_0_project.gen/sources_1/ip/blk_mem_gen_1" } ],
         "SELECTEDSIMMODEL": [ { "value": "" } ],
         "SHAREDDIR": [ { "value": "." } ],
         "SWVERSION": [ { "value": "2022.2" } ],

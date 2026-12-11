@@ -30,8 +30,8 @@ module sdcard_init (
 	input  logic miso_i  
 );
 
-parameter 			MAX_RAM_ADDRESS = 25'h00800;
-parameter			SDHC 				 = 1'b0;
+parameter 			MAX_RAM_ADDRESS = 25'h02000;
+parameter			SDHC 				 = 1'b1;	// Card is > 2 GB (SDHC, block addressing). Must match CARD_TYPE_G in SDCard.vhd
 
 logic 				sd_read_block;
 logic				sd_busy;
