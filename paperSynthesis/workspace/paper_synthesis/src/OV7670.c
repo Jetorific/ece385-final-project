@@ -19,15 +19,6 @@ static inline int16_t clamp16(int64_t x) {
     return (int16_t)x;
 }
 
-// 0 -> 0
-// 1 -> 2
-// 2 -> 4
-// 3 -> 6
-// 4 -> 1
-// 5 -> 3
-// 6 -> 5
-// 7 -> 7
-
 #define ADSR_TICK_HZ       (100000000ULL / 32)   // ADSR update rate: AXI clock / NUM_OSCILLATORS (one voice updated per clock)
 #define ADSR_AMP_MAX       (1ULL << 39)          // Q1.39 1.0, matches adsr.sv MAX (envelope amplitude)
 #define ADSR_SUSTAIN_MAX   0x80000000ULL         // Q1.31 1.0, sustain register format (hardware shifts it up to Q1.39)
@@ -73,13 +64,6 @@ static u32 adsr_ms_to_step(u64 amplitude_span, u32 time_ms) {
 	return (u32)step;
 }
 
-
-// Channels 0-3: built-in tables (even ADSR slots). Channels 4-7: user-drawn tables (odd slots).
-// Slot = sw[15:13] in hardware.
-static u8 adsr_slot(u8 channel) {
-	return (channel < 4) ? (u8)(channel * 2) : (u8)((channel - 4) * 2 + 1);
-}
-
 // Times in milliseconds, sustain in percent of full amplitude (0-100, linear amplitude).
 //   attack_ms:  linear rise from 0 to full scale.
 //   decay_ms:   time to fall 60 dB from full scale (dB-linear). It stops early at the sustain level,
@@ -94,11 +78,10 @@ void adsr_write(u32 attack_ms, u32 decay_ms, u32 sustain_pct, u32 release_ms, u8
 	u32 decay_coeff   = adsr_ms_to_decay_coeff(decay_ms);
 	u32 release_coeff = adsr_ms_to_decay_coeff(release_ms);
 
-	u8 slot = adsr_slot(channel);
-	Xil_Out32(OSC_BASE + OSC_ENV_A + 4*slot, attack_step);
-	Xil_Out32(OSC_BASE + OSC_ENV_D + 4*slot, decay_coeff);
-	Xil_Out32(OSC_BASE + OSC_ENV_S + 4*slot, (u32)sustain_level);
-	Xil_Out32(OSC_BASE + OSC_ENV_R + 4*slot, release_coeff);
+	Xil_Out32(OSC_BASE + OSC_ENV_A + 4*channel, attack_step);
+	Xil_Out32(OSC_BASE + OSC_ENV_D + 4*channel, decay_coeff);
+	Xil_Out32(OSC_BASE + OSC_ENV_S + 4*channel, (u32)sustain_level);
+	Xil_Out32(OSC_BASE + OSC_ENV_R + 4*channel, release_coeff);
 }
 
 int16_t hermite_interp(int16_t val0, int16_t val1, int16_t val2, int16_t val3, u16 sample_offset) {
@@ -218,7 +201,7 @@ int waveform_snapshot(Waveform * const waveform) {
     u32 val, num_pixels, pos_sum;
     int16_t avg_pos;
 
-    u16 wave_start = 13;
+    u16 wave_start = 15;
 	u16 wave_end = NUM_COLS-1;
 
     // Wait for vsync to go high
@@ -236,10 +219,11 @@ int waveform_snapshot(Waveform * const waveform) {
     const u32 MAGIC_SCALING_FACTOR 	= 65536/NUM_ROWS;	// Scaling 	[0, NUM_ROWS-1] to 	[0, 65535]
     const u32 MAGIC_SHIFT			= 32768;			// Shifting [0, 65535] 		to 	[-32768, 32767]
 
-    int frame_count, previous_frame_count;
-    previous_frame_count = Xil_In32(CAM_BASE + CAM_FRAME_C);
+//    int frame_count, previous_frame_count;
+//    previous_frame_count = Xil_In32(CAM_BASE + CAM_FRAME_C);
+    int previous_zero = 1;
     for (int i = 0; i < NUM_COLS; i++) {
-    	if (i < wave_start) {waveform->samples[i] = 0; continue;}
+    	if (i < wave_start) {waveform->samples[i] = 0; Xil_Out32(CAM_BASE + CAM_BRAM + 4*i, NUM_ROWS/2); continue;}
 //    	frame_count = Xil_In32(CAM_BASE + CAM_FRAME_C);
 //    	if (frame_count != previous_frame_count && i != 0) {
 //    		xil_printf("Frame advanced during reading at column %d.\r\n", i);
@@ -250,19 +234,28 @@ int waveform_snapshot(Waveform * const waveform) {
         pos_sum = val & 0x0001FFFF;				// 17 bits
         if (i > wave_end) {
         	avg_pos = 0;
+        	Xil_Out32(CAM_BASE + CAM_BRAM + 4*i, NUM_ROWS/2);
         } else if (num_pixels) {
+        	if (previous_zero && wave_start == 15) {
+        		wave_start = i;
+        	}
         	// Need to rescale without losing information.
         	Xil_Out32(CAM_BASE + CAM_BRAM + 4*i, pos_sum / num_pixels);
             avg_pos = (int32_t)(MAGIC_SHIFT - pos_sum * MAGIC_SCALING_FACTOR / num_pixels);
+            previous_zero = 0;
         } else {
-            avg_pos = 0;
-            if (wave_end == NUM_COLS-1) {
-            	wave_end = i;
-            }
+        	Xil_Out32(CAM_BASE + CAM_BRAM + 4*i, NUM_ROWS/2);
+        	avg_pos = 0;
+        	if (!previous_zero) {
+				if (wave_end == NUM_COLS-1) {
+					wave_end = i;
+				}
+        	}
+            previous_zero = 1;
         }
         waveform->samples[i] = avg_pos;
 
-        previous_frame_count = frame_count;
+//        previous_frame_count = frame_count;
     }
 
     u16 nsamples = wave_end - wave_start + 1;

@@ -197,10 +197,22 @@ int main() {
     debug_messagep("Hello World\r\n");
 
     adsr_write(10, 200, 100, 500, 0);	// Marimba
-    adsr_write(1000, 1000, 80, 1000, 2);	// Long attack
-    adsr_write(1000, 1000, 80, 1000, 4);	// Long attack
-    adsr_write(5, 1500, 0, 1500, 5);	// Short attack, long decay/release
-    adsr_write(3, 1000, 50, 300, 6);	// Short attack, short decay/release
+    adsr_write(10, 200, 100, 500, 4);	// Marimba
+
+    adsr_write(1000, 1000, 80, 1000, 1);	// Long attack
+    adsr_write(1000, 1000, 80, 1000, 5);	// Long attack
+
+    adsr_write(5, 1500, 0, 1500, 2);	// Short attack, long decay/release
+    adsr_write(5, 1500, 0, 1500, 6);	// Short attack, long decay/release
+
+    adsr_write(3, 300, 50, 300, 3);	// Short attack, short decay/release
+    adsr_write(3, 300, 50, 300, 7);	// Short attack, short decay/release
+    adsr_write(3, 300, 50, 300, 0);	// Short attack, short decay/release
+    adsr_write(3, 300, 50, 300, 1);	// Short attack, short decay/release
+    adsr_write(3, 300, 50, 300, 2);	// Short attack, short decay/release
+    adsr_write(3, 300, 50, 300, 4);	// Short attack, short decay/release
+    adsr_write(3, 300, 50, 300, 5);	// Short attack, short decay/release
+    adsr_write(3, 300, 50, 300, 6);	// Short attack, short decay/release
 
 //    XGpio_Initialize(&Gpio_hex, XPAR_GPIO_USB_KEYCODE_DEVICE_ID);
 //   	XGpio_SetDataDirection(&Gpio_hex, 1, 0x00000000); //configure hex display GPIO
@@ -316,7 +328,7 @@ int main() {
 //					xil_printf("%08x\r\n", midi_data);
 					int control_idx = handleCC(midi_data);
 					if (control_idx == -1) {
-						xil_printf("Unrecognized CC. %x\r\n", midi_data);
+//						xil_printf("Unrecognized CC. %08x\r\n", midi_data);
 					} else {
 						updateCCParameters(control_idx);
 					}

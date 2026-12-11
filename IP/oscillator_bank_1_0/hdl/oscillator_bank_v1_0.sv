@@ -48,10 +48,10 @@
     output logic                                   s00_axi_rvalid,
     input  logic                                   s00_axi_rready
 );
-    initial assert (NUM_OSCILLATORS >= 2 && (NUM_OSCILLATORS & (NUM_OSCILLATORS-1)) == 0)
-        else $fatal(1, "NUM_OSCILLATORS must be a power of 2 and >= 2");
+    initial assert (NUM_OSCILLATORS >= 8 && (NUM_OSCILLATORS & (NUM_OSCILLATORS-1)) == 0)
+        else $fatal(1, "NUM_OSCILLATORS must be a power of 2 and >= 8");
 
-    // Requires NUM_OSCILLATORS >= 2.
+    // Requires NUM_OSCILLATORS >= 8.
     localparam int NUM_OSC_LOG2 = $clog2(NUM_OSCILLATORS);
     
     // Number of wavetables to concatenate into wavetable
@@ -146,7 +146,6 @@
 
 
     logic [31:0] counter [0:NUM_OSCILLATORS-1];
-    logic signed [31:0] osc_audio  [0:NUM_OSCILLATORS-1];
     
     logic [NUM_OSC_LOG2-1:0] osc_switcher; // Switches between which oscillator is reading the wavetable
     
@@ -454,27 +453,59 @@
     logic [31:0] user_word;           // BRAM read data, two packed samples (valid in stage 2)
     logic half_sel_q0, half_sel_q1;   // Which 16-bit half of the user word to use
     logic use_user_q0, use_user_q1;   // sw[13] pipelined
-    logic [NUM_OSC_LOG2-1:0] idx_q0, idx_q1, idx_q2, idx_q3;
+    logic [NUM_OSC_LOG2-1:0] idx_q0, idx_q1, idx_q2, idx_q3, idx_q4;
 
     // Stage 0 envelope update: one voice per clock, so all voices share one multiplier.
     // Decay/release factor format: [13:8] = shift s (>= 16), [7:0] = mantissa m; each update does amp -= amp * m * 2^-s.
     // Mux the factor first so DECAY and RELEASE share the same multiply.
-    logic [31:0] env_factor;
-    assign env_factor = (states[osc_switcher] == RELEASE) ? release_factor[adsr_sel] : decay_factor[adsr_sel];
+    
+    // Switch-selected parameters, registered (sw changes rarely, one cycle of staleness is fine)
+    logic [31:0] attack_steps_q, decay_factor_q, release_factor_q;
+    always_ff @(posedge Clk) begin
+        attack_steps_q  <= attack_steps[adsr_sel];
+        decay_factor_q   <= decay_factor[adsr_sel];
+        release_factor_q <= release_factor[adsr_sel];
+    end
 
+    logic [31:0] env_factor;
+    assign env_factor = (states[osc_switcher] == RELEASE) ? release_factor_q : decay_factor_q;
+
+    // Envelope update pipeline (E0-E4): sum for a voice lands 5 clocks after its amp is sampled
+    logic [NUM_OSC_LOG2-1:0] e_idx0, e_idx1, e_idx2, e_idx3;
+    state_t      e_st0, e_st1, e_st2, e_st3;
+    logic [39:0] e_amp0, e_amp1, e_amp2;
+    logic [7:0]  e_mant0;
+    logic [5:0]  e_sh0, e_sh1;
+    logic [39:0] e_att1, e_att2;
+    logic [31:0] e_prod1;
+    logic [39:0] e_dec2, e_sum3;
+
+    always_ff @(posedge Clk) begin
+        // E0: pick the voice
+        e_idx0  <= osc_switcher;
+        e_st0   <= states[osc_switcher];
+        e_amp0  <= amp[osc_switcher];
+        e_mant0 <= env_factor[7:0];
+        e_sh0   <= env_factor[13:8] - 6'd16;   // Don't need the full shift by s because amp already dropped 16 bits
+        // E1: multiply and attack add
+        e_idx1  <= e_idx0;  e_st1 <= e_st0;  e_amp1 <= e_amp0;  e_sh1 <= e_sh0;
+        e_prod1 <= e_amp0[39:16] * e_mant0;
+        e_att1  <= e_amp0 + attack_steps_q;
+        // E2: shift
+        e_idx2  <= e_idx1;  e_st2 <= e_st1;  e_amp2 <= e_amp1;  e_att2 <= e_att1;
+        e_dec2  <= 40'(e_prod1 >> e_sh1);
+        // E3: subtract / select
+        e_idx3  <= e_idx2;  e_st3 <= e_st2;
+        e_sum3  <= (e_st2 == ATTACK) ? e_att2 : (e_amp2 - e_dec2);
+    end
+
+    // E4: write back. IDLE and SUSTAIN don't need a new sum, so it holds its value
     always_ff @(posedge Clk) begin
         if (reset) begin
             for (int i = 0; i < NUM_OSCILLATORS; i++)
                 sum[i] <= '0;
-        end else begin
-            // IDLE and SUSTAIN don't need a new sum, so it holds its value
-            unique0 case (states[osc_switcher])
-                ATTACK:
-                    sum[osc_switcher] <= amp[osc_switcher] + attack_steps[adsr_sel];
-                DECAY, RELEASE:
-                    // Don't need to do the full shift by s because we already dropped 16 bits in amp
-                    sum[osc_switcher] <= amp[osc_switcher] - ((amp[osc_switcher][39:16] * env_factor[7:0]) >> (env_factor[13:8] - 16));
-            endcase
+        end else if (e_st3 == ATTACK || e_st3 == DECAY || e_st3 == RELEASE) begin
+            sum[e_idx3] <= e_sum3;
         end
     end
 
@@ -516,36 +547,45 @@
 
     // Stage 4 envelope product: signed 24 x 17 bits needs 41 bits. Full scale is 2^23 * 2^16 = 2^39,
     // so after >>> 7 one voice contributes up to +/-2^32 to the mix.
-    logic signed [40:0] env_prod;
-    assign env_prod = $signed(osc_audio[idx_q3][31:8]) * $signed({1'b0, envelope_gain[idx_q3]});
+    logic signed [15:0] sample_q2;
+    logic [15:0]        vel_q2;
+    logic signed [31:0] scaled_q3;
+    logic [15:0]        env_q3;
+    logic signed [40:0] env_prod_q4;
+    logic signed [MIX_WIDTH-1:0] mix_raw;
 
     always_ff @(posedge Clk) begin
         if (reset) begin
             osc_switcher    <= 'b0;
             mix_sum         <= '0;
             mix_accumulator <= '0;
+            mix_raw         <= '0;
         end else begin
-            
-
-            // Stage 2: update oscillator with new sample
-            osc_audio[idx_q1][15:0] <= rd_data; // Implement linear or hermite interpolation later
+            // Stage 2: register the new sample and this voice's velocity
+            sample_q2 <= rd_data; // Implement linear or hermite interpolation later
+            vel_q2    <= voice_velocity[idx_q1];
             idx_q2 <= idx_q1;
             // Stage 3: multiply by velocity
-            osc_audio[idx_q2] <= $signed(osc_audio[idx_q2][15:0]) * $signed({1'b0, voice_velocity[idx_q2]});
+            scaled_q3 <= sample_q2 * $signed({1'b0, vel_q2});
+            env_q3    <= envelope_gain[idx_q2];
             idx_q3 <= idx_q2;
-            // Stage 4: multiply by envelope and accumulate
-            if (idx_q3 == 0) begin
-                if (mix_accumulator > UPPER_CEIL)
-                    mix_sum <= UPPER_CEIL;
-                else if (mix_accumulator < LOWER_CEIL)
-                    mix_sum <= LOWER_CEIL;
-                else   
-                    mix_sum <= mix_accumulator;
-
-                mix_accumulator <= MIX_WIDTH'(env_prod >>> 7);
+            // Stage 4: multiply by envelope
+            env_prod_q4 <= $signed(scaled_q3[31:8]) * $signed({1'b0, env_q3});
+            idx_q4 <= idx_q3;
+            // Stage 5: accumulate; the clip runs one cycle later, off the accumulator path
+            if (idx_q4 == 0) begin
+                mix_raw         <= mix_accumulator;
+                mix_accumulator <= MIX_WIDTH'(env_prod_q4 >>> 7);
             end else begin
-                mix_accumulator <= mix_accumulator + MIX_WIDTH'(env_prod >>> 7);
+                mix_accumulator <= mix_accumulator + MIX_WIDTH'(env_prod_q4 >>> 7);
             end
+
+            if (mix_raw > UPPER_CEIL)
+                mix_sum <= UPPER_CEIL;
+            else if (mix_raw < LOWER_CEIL)
+                mix_sum <= LOWER_CEIL;
+            else
+                mix_sum <= mix_raw;
 
             osc_switcher <= (osc_switcher == NUM_OSCILLATORS-1) ? '0 : osc_switcher + 1'b1;
         end
@@ -554,10 +594,6 @@
     // One full-scale voice (+/-2^32 in the mix) comes out at +/-2^(32-MIX_SHIFT), e.g. 1/16 of full scale with 32 voices.
     // The clip at +/-2^CLIP_MSB caps the output at +/-2^(31-LOWER_CEIL_BY).
     assign audio_sig = mix_sum[MIX_WIDTH-1:MIX_SHIFT];
-
-
-
-
 
 
 
