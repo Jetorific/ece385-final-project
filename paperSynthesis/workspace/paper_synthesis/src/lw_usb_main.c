@@ -18,6 +18,7 @@
 #include "midi_cc.h"
 #include "song.h"
 #include "envelope.h"
+#include "player.h"
 #include <xtmrctr.h>
 
 extern XTmrCtr Usb_timer;	// Free-running 100 MHz counter started by MAX3421E_init()
@@ -114,6 +115,8 @@ BYTE GetDriverandReport() {
 	return device;
 }
 
+void updateEnvelopeDisp(u8 channel);
+
 void updateChannelDisp(u8 channel) {
 	int is_user = channel > 3;
 	if (is_user) {
@@ -125,6 +128,29 @@ void updateChannelDisp(u8 channel) {
 	debug_putc(1, 2, '[', is_user);
 	debug_putc(1, 3, '0' + channel - (is_user ? 4 : 0), is_user);
 	debug_putc(1, 4, ']', is_user);
+	updateEnvelopeDisp(channel);
+}
+
+// Writes s at (row, col), then spaces up to width characters, so a shorter line fully replaces a longer one
+static void debug_puts_padded(u8 row, u8 col, const char * s, u8 width) {
+	u8 i = 0;
+	for (; s[i] && i < width; i++) {debug_putc(row, col + i, s[i], 0);}
+	for (; i < width; i++) {debug_putc(row, col + i, ' ', 0);}
+}
+
+// Envelope of the given channel, under the channel display:
+//   Envelope 1/4: Marimba
+//   A 10ms  D 200ms  S 100%  R 500ms
+#define ENV_DISP_WIDTH 40
+void updateEnvelopeDisp(u8 channel) {
+	const u8 sel = envelopeSelections[channel];
+	const Envelope * env = &envelopeBank[sel];
+	char line[DEBUG_BUF_SIZE];
+
+	xil_sprintf(line, "Envelope %d/%d: %s", sel + 1, NUM_ENVELOPES, env->name);
+	debug_puts_padded(2, 2, line, ENV_DISP_WIDTH);
+	xil_sprintf(line, "A %dms  D %dms  S %d%%  R %dms", env->attack, env->decay, env->sustain, env->release);
+	debug_puts_padded(3, 2, line, ENV_DISP_WIDTH);
 }
 
 void printMIDI (u32 data)
@@ -322,6 +348,22 @@ void updateCCParameters(int control_idx) {
 				if (injected_channel > 3) {set_channel(injected_channel - 4);}
 			}
 			break;
+		case 21:
+			if (!value) {break;}
+			if (inject_channel) {
+				if (++envelopeSelections[injected_channel] > NUM_ENVELOPES-1) {envelopeSelections[injected_channel] = 0;}
+				adsr_write_s(envelopeBank[envelopeSelections[injected_channel]], injected_channel);
+				updateEnvelopeDisp(injected_channel);
+			}
+			break;
+		case 29:
+			if (!value) {break;}
+			if (inject_channel) {
+				if (envelopeSelections[injected_channel]-- == 0) {envelopeSelections[injected_channel] = NUM_ENVELOPES-1;}
+				adsr_write_s(envelopeBank[envelopeSelections[injected_channel]], injected_channel);
+				updateEnvelopeDisp(injected_channel);
+			}
+			break;
 	}
 }
 
@@ -448,6 +490,7 @@ int main() {
 					memcpy(&midi_data, &MIDIbuf[i], 4);
 //					xil_printf("%08x\r\n", midi_data);
 					if (code_index == 0xB) {
+						if (player_handle_transport(midi_data)) {continue;}	// Play/pause etc., not sent to the synth
 						int control_idx = handleCC(midi_data);
 						if (control_idx == -1) {
 							xil_printf("Unrecognized CC. %08x\r\n", midi_data);

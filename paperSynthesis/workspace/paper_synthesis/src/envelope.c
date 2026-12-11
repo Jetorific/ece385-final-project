@@ -3,10 +3,10 @@
 #include "register_defs.h"
 
 const Envelope envelopeBank[NUM_ENVELOPES] = {
-		{ .attack = 10, 	.decay = 200, 	.sustain = 100, .release = 500 	},		// Marimba
-		{ .attack = 1000, 	.decay = 1000, 	.sustain = 80, 	.release = 1000 },		// Long attack
-		{ .attack = 5, 		.decay = 1200, 	.sustain = 0, 	.release = 1200 },		// Short attack, long decay/release
-		{ .attack = 3, 		.decay = 300, 	.sustain = 50, 	.release = 300 	}		// Short attack, short decay/release
+		{ .name = "Marimba", .attack = 10, 	.decay = 200, 	.sustain = 100, .release = 500 	},		// Marimba
+		{ .name = "Long attack", .attack = 1000, 	.decay = 1000, 	.sustain = 80, 	.release = 1000 },		// Long attack
+		{ .name = "Long decay", .attack = 5, 		.decay = 1200, 	.sustain = 0, 	.release = 1200 },		// Short attack, long decay/release
+		{ .name = "Short decay", .attack = 3, 		.decay = 300, 	.sustain = 50, 	.release = 300 	}		// Short attack, short decay/release
 };
 
 u8 envelopeSelections[8] = {

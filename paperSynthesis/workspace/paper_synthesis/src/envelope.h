@@ -4,6 +4,7 @@
 #include "xil_types.h"
 
 typedef struct {
+	const char * name;	// Shown on screen, keep under 20 characters
 	u32 attack;		// Attack in milliseconds
 	u32 decay;		// Decay in milliseconds
 	u32 sustain;	// Sustain in %
