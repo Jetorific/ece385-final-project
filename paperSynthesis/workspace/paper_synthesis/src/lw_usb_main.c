@@ -92,10 +92,16 @@ static u8 last_command;
 static int realtime_mode = 0;
 void parse_command(u8 rcv_char) {
 	if (rcv_char == 'w') {
-		cam_status.threshold += 1;
+		cam_status.threshold += 0x01;
+		set_status(cam_status);
+	} else if (rcv_char == 'W') {
+		cam_status.threshold += 0x10;
 		set_status(cam_status);
 	} else if (rcv_char == 's') {
-		cam_status.threshold -= 1;
+		cam_status.threshold -= 0x01;
+		set_status(cam_status);
+	} else if (rcv_char == 'S') {
+		cam_status.threshold -= 0x10;
 		set_status(cam_status);
 	} else if (rcv_char == ' ') {
 		if (waveform_snapshot(&pixel_waveform)) {
@@ -135,8 +141,8 @@ void parse_command(u8 rcv_char) {
 			waveform_print(&osc_waveform);
 		}
 	} else if (rcv_char == '?') {
-		xil_printf("'w': +thresh\r\n");
-		xil_printf("'s': -thresh\r\n");
+		xil_printf("'w/W': +thresh\r\n");
+		xil_printf("'s/S': -thresh\r\n");
 		xil_printf("SPACE: Snapshot waveform\r\n");
 		xil_printf("'r': Resample waveform\r\n");
 		xil_printf("0-3: Snapshot, resample, normalize, and record to channel\r\n");

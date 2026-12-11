@@ -24,6 +24,10 @@ module camera_controller_v1_0_S00_AXI #(
     output logic [9:0]                          wd_addr,
     output logic [8:0]                          wd_data,
     output logic                                wd_we,
+    
+    output logic [9:0]                          dbg_addr,
+    output logic [31:0]                         dbg_data,
+    output logic                                dbg_we,
     // User ports ends
     // Do not modify the ports beyond this line
 
@@ -69,8 +73,11 @@ module camera_controller_v1_0_S00_AXI #(
     
     // For BRAM addressing
     localparam int IDX_WIDTH         = C_S_AXI_ADDR_WIDTH - ADDR_LSB;   // 10
-    localparam int BRAM_BASE_IDX     = 256;             // Base of BRAM in memory map (0x400)
+    localparam int BRAM_BASE_IDX     = 256;             // Base of BRAM in memory map (0x100 word index, 0x400 byte index)
     localparam int BRAM_DEPTH        = 640;             // Number of entries in BRAM
+    
+    localparam int DEBUG_BASE_IDX    = 1024;            // Base of debug text in memory map (0x400 word index, 0x1000 byte index)
+    localparam int DEBUG_DEPTH       = 600;             // (Number of characters)/4     (4 characters per word)
 
     // Slave register file (slv_reg[0] .. slv_reg[15])
     logic [C_S_AXI_DATA_WIDTH-1:0] slv_reg [NUM_REGS];
@@ -84,12 +91,13 @@ module camera_controller_v1_0_S00_AXI #(
     assign rd_idx = axi_araddr[ADDR_LSB +: IDX_WIDTH];
     assign wr_idx = axi_awaddr[ADDR_LSB +: IDX_WIDTH];
     
-    logic rd_is_reg, rd_is_bram, wr_is_reg, wr_is_bram;
+    logic rd_is_reg, rd_is_bram, wr_is_reg, wr_is_bram, wr_is_debug;
     assign rd_is_reg = (rd_idx < NUM_REGS);
     assign rd_is_bram = (rd_idx >= BRAM_BASE_IDX) && (rd_idx < BRAM_BASE_IDX + BRAM_DEPTH);
     assign wr_is_reg = (wr_idx < NUM_REGS);
     assign wr_is_bram = (wr_idx >= BRAM_BASE_IDX) && (wr_idx < BRAM_BASE_IDX + BRAM_DEPTH);
-
+    assign wr_is_debug = (wr_idx >= DEBUG_BASE_IDX) && (wr_idx < DEBUG_BASE_IDX + DEBUG_DEPTH);
+    
     // I/O connections
     assign S_AXI_AWREADY = axi_awready;
     assign S_AXI_WREADY  = axi_wready;
@@ -163,6 +171,10 @@ module camera_controller_v1_0_S00_AXI #(
             wd_we   <= slv_reg_wren && wr_is_bram;
             wd_addr <= 10'(wr_idx - BRAM_BASE_IDX);
             wd_data <= S_AXI_WDATA[8:0];
+            
+            dbg_we   <= slv_reg_wren && wr_is_debug;
+            dbg_addr <= 10'(wr_idx - DEBUG_BASE_IDX);
+            dbg_data <= S_AXI_WDATA[31:0];
         end
     end
 
@@ -174,9 +186,9 @@ module camera_controller_v1_0_S00_AXI #(
         end else begin
             if (axi_awready && S_AXI_AWVALID && !axi_bvalid && axi_wready && S_AXI_WVALID) begin
                 axi_bvalid <= 1'b1;
-                if (wr_is_reg || wr_is_bram)
+                if (wr_is_reg || wr_is_bram || wr_is_debug)
                     axi_bresp  <= 2'b00;        // OKAY
-                else    // BRAM is non writable
+                else
                     axi_bresp  <= 2'b10;        // Subordinate error; writing out of bounds
             end else if (S_AXI_BREADY && axi_bvalid) begin
                 axi_bvalid <= 1'b0;

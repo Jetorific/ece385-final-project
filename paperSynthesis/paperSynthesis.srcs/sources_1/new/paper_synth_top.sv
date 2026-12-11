@@ -98,12 +98,7 @@ module paper_synth_top(
     // Temporary VGA output
     always_comb begin
         if (sw_i[12]) begin
-            case (sw_i[1:0])
-                2'h1:       rgb = {3{cam_rgb[23:16]}};  // red
-                2'h2:       rgb = {3{cam_rgb[15:8]}};   // green
-                2'h3:       rgb = {3{cam_rgb[7:0]}};    // blue
-                default:    rgb = cam_rgb;
-            endcase
+            rgb = cam_rgb;
         end else begin
             if (drawX[4] ^ drawY[4])
                 rgb = 24'hFF5F05;

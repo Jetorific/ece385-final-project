@@ -120,6 +120,26 @@ module camera_controller_v1_0 #(
         .doutb(wd_rd_data),
         .enb(1'b1)
     );
+    
+    logic [9:0]  dbg_addra;
+    logic [31:0] dbg_wr_data;
+    logic        dbg_wea;
+    
+    logic [9:0]  dbg_addrb;
+    logic [31:0] dbg_rd_data;
+    
+    blk_mem_gen_3 debug_buffer (
+        .addra(dbg_addra),
+        .clka(s00_axi_aclk),
+        .dina(dbg_wr_data),
+        .ena(1'b1),
+        .wea(dbg_wea),
+        
+        .addrb(dbg_addrb),
+        .clkb(clk),
+        .doutb(dbg_rd_data),
+        .enb(1'b1)
+    );
 
     // Add user logic here
     
@@ -263,6 +283,16 @@ module camera_controller_v1_0 #(
         end
     end
     
+    logic dbg_draw_pixel;
+    debug_text debug (
+        .drawX(disp_drawX_d),
+        .drawY(disp_drawY_d),
+        .regs_data(dbg_rd_data),
+        
+        .regs_addr(dbg_addrb),
+        .draw_pixel(dbg_draw_pixel)
+    );
+    
     always_comb begin
         
         in_range = (disp_drawX < 10'd640) && (disp_drawY < 10'd480);
@@ -276,7 +306,13 @@ module camera_controller_v1_0 #(
         is_waveform_point = (disp_drawY_d >= {1'b0, wd_lo}) && (disp_drawY_d <= {1'b0, wd_hi});
         
         if (in_range_d) begin
-            disp_rgb = (is_waveform_point) ? 24'hFF0000 : {3{fb_rd_data[7:0]}};
+            if (dbg_draw_pixel) begin
+                disp_rgb = 24'hF274D9;
+            end else if (is_waveform_point) begin
+                disp_rgb = 24'hFF0000;
+            end else begin
+                disp_rgb = {3{fb_rd_data[7:0]}};
+            end
         end else begin
             disp_rgb = 24'h000000;
         end
@@ -296,20 +332,24 @@ module camera_controller_v1_0 #(
         .C_S_AXI_DATA_WIDTH(C_S00_AXI_DATA_WIDTH),
         .C_S_AXI_ADDR_WIDTH(C_S00_AXI_ADDR_WIDTH)
     ) camera_controller_v1_0_S00_AXI_inst (
-        .threshold(threshold),
-        .overlay_mask(overlay_mask),
         .reset_frame_count(reset_frame_count),
-        .frame_count(frame_count),
-        .capture_image(capture_image),
-        .vs(vs_f),
-        .hs(hs_now),
+        .threshold     (threshold),
+        .overlay_mask  (overlay_mask),
+        .frame_count   (frame_count),
+        .capture_image (capture_image),
+        .vs            (vs_f),
+        .hs            (hs_now),
         
-        .tc_addr(tc_addrb),
-        .tc_data(tc_rdb_data),
+        .tc_addr       (tc_addrb),
+        .tc_data       (tc_rdb_data),
 
-        .wd_addr  (wd_addra),
-        .wd_data  (wd_wr_data),
-        .wd_we    (wd_wea),
+        .wd_addr       (wd_addra),
+        .wd_data       (wd_wr_data),
+        .wd_we         (wd_wea),
+        
+        .dbg_addr      (dbg_addra),
+        .dbg_data      (dbg_wr_data),
+        .dbg_we        (dbg_wea),
         
         .S_AXI_ACLK    (s00_axi_aclk),
         .S_AXI_ARESETN (s00_axi_aresetn),
