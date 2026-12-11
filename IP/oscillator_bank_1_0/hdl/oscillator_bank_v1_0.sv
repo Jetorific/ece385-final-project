@@ -72,8 +72,6 @@
 
     // ADSR parameter registers, 8 of each, selected by sw[15:13] (same bits as wavetable select)
     logic [7:0][31:0] attack_steps, decay_factor, sustain_levels, release_factor;
-    logic [2:0] adsr_sel;
-    assign adsr_sel = sw[15:13];
 
     oscillator_bank_v1_0_S00_AXI #(
         .C_S_AXI_DATA_WIDTH(C_S00_AXI_DATA_WIDTH),
@@ -130,13 +128,18 @@
     logic signed [31:0] audio_sig;
 
     // Oscillator data
-    logic [6:0] voice_note     [0:NUM_OSCILLATORS-1];
-    logic [15:0] voice_velocity [0:NUM_OSCILLATORS-1];
-    logic [3:0] voice_channel  [0:NUM_OSCILLATORS-1];
-    logic [23:0] count_increment [0:NUM_OSCILLATORS-1];
-    logic        voice_gate     [0:NUM_OSCILLATORS-1]; // High while note is held
-    logic [NUM_OSCILLATORS-1:0] osc_free;               // One-cycle pulse from oscillator when release finishes
-    logic [NUM_OSCILLATORS-1:0] free_pending;           // Release finished, waiting for freelist
+    logic [6:0]                 voice_note      [0:NUM_OSCILLATORS-1];
+    logic [15:0]                voice_velocity  [0:NUM_OSCILLATORS-1];
+    logic [3:0]                 voice_channel   [0:NUM_OSCILLATORS-1];
+    logic [23:0]                count_increment [0:NUM_OSCILLATORS-1];
+    logic                       voice_gate      [0:NUM_OSCILLATORS-1];  // High while note is held
+    logic [NUM_OSCILLATORS-1:0] osc_free;                               // One-cycle pulse from oscillator when release finishes
+    logic [NUM_OSCILLATORS-1:0] free_pending;                           // Release finished, waiting for freelist
+    logic [2:0]                 voice_instr     [0:NUM_OSCILLATORS-1];
+    
+    for (genvar i = 0; i < NUM_OSCILLATORS; i++) begin : g_voice_instr
+        assign voice_instr[i] = voice_channel[i][2:0];   // {use_user, table[1:0]}
+    end
     
     // ADSR data
     logic [39:0] sum [0:NUM_OSCILLATORS-1]; // To ADSR to go into next state logic
@@ -399,9 +402,18 @@
 
 
 
+    // Per-voice freshness tracking
+    state_t                     states_q   [0:NUM_OSCILLATORS-1];
+    logic [NUM_OSCILLATORS-1:0] sum_fresh_r;   // sticky within a state
+    logic [NUM_OSCILLATORS-1:0] sum_fresh;     // effective flag fed to the ADSRs
 
-
-
+    always_comb begin
+        for (int i = 0; i < NUM_OSCILLATORS; i++)
+            // Combinational mask: in the first cycle of a new state, states != states_q,
+            // so a stale flag can never be consumed
+            sum_fresh[i] = sum_fresh_r[i] && (states[i] == states_q[i]);
+    end
+    
 
     generate
         for (genvar i = 0; i < NUM_OSCILLATORS; i++) begin : gen_oscillators
@@ -419,8 +431,9 @@
                 .clk             (Clk),
                 .reset           (reset),
                 .gate            (voice_gate[i]),
-                .sustain_level   (sustain_levels[adsr_sel]),
+                .sustain_level(sustain_levels[voice_instr[i]]),
                 .sum             (sum[i]),
+                .sum_fresh       (sum_fresh[i]),
                 .amp             (amp[i]),
                 .state           (states[i]),
                 .envelope        (envelope_gain[i]),
@@ -433,7 +446,7 @@
     
     localparam int MIX_SHIFT = NUM_OSC_LOG2; // log2(NUM_OSCILLATORS) growth bits so the sum can't overflow
     localparam int LOWER_CEIL_BY = 1;
-    localparam int MIX_WIDTH = 32 + MIX_SHIFT;
+    localparam int MIX_WIDTH = 32 + MIX_SHIFT + 2;   // 32 full-scale voices at 2^32 each need 39 bits
     // Mix is clipped to +/-2^CLIP_MSB. Wide signed constants, since 2^CLIP_MSB doesn't fit in a 32-bit int.
     localparam int CLIP_MSB = MIX_WIDTH - 1 - LOWER_CEIL_BY;
     localparam logic signed [MIX_WIDTH-1:0] UPPER_CEIL =  (MIX_WIDTH'(1) <<< CLIP_MSB) - 1;
@@ -459,16 +472,15 @@
     // Decay/release factor format: [13:8] = shift s (>= 16), [7:0] = mantissa m; each update does amp -= amp * m * 2^-s.
     // Mux the factor first so DECAY and RELEASE share the same multiply.
     
-    // Switch-selected parameters, registered (sw changes rarely, one cycle of staleness is fine)
-    logic [31:0] attack_steps_q, decay_factor_q, release_factor_q;
-    always_ff @(posedge Clk) begin
-        attack_steps_q  <= attack_steps[adsr_sel];
-        decay_factor_q   <= decay_factor[adsr_sel];
-        release_factor_q <= release_factor[adsr_sel];
+    logic [2:0] instr0;
+    assign instr0 = voice_instr[osc_switcher];
+    
+    logic [31:0] env_factor0, att0;
+    always_comb begin
+        env_factor0 = (states[osc_switcher] == RELEASE)
+                      ? release_factor[instr0] : decay_factor[instr0];
+        att0        = attack_steps[instr0];
     end
-
-    logic [31:0] env_factor;
-    assign env_factor = (states[osc_switcher] == RELEASE) ? release_factor_q : decay_factor_q;
 
     // Envelope update pipeline (E0-E4): sum for a voice lands 5 clocks after its amp is sampled
     logic [NUM_OSC_LOG2-1:0] e_idx0, e_idx1, e_idx2, e_idx3;
@@ -476,6 +488,7 @@
     logic [39:0] e_amp0, e_amp1, e_amp2;
     logic [7:0]  e_mant0;
     logic [5:0]  e_sh0, e_sh1;
+    logic [31:0] e_att0;
     logic [39:0] e_att1, e_att2;
     logic [31:0] e_prod1;
     logic [39:0] e_dec2, e_sum3;
@@ -485,12 +498,13 @@
         e_idx0  <= osc_switcher;
         e_st0   <= states[osc_switcher];
         e_amp0  <= amp[osc_switcher];
-        e_mant0 <= env_factor[7:0];
-        e_sh0   <= env_factor[13:8] - 6'd16;   // Don't need the full shift by s because amp already dropped 16 bits
+        e_mant0 <= env_factor0[7:0];
+        e_sh0   <= env_factor0[13:8] - 6'd16;   // Don't need the full shift by s because amp already dropped 16 bits
+        e_att0  <= att0;
         // E1: multiply and attack add
         e_idx1  <= e_idx0;  e_st1 <= e_st0;  e_amp1 <= e_amp0;  e_sh1 <= e_sh0;
         e_prod1 <= e_amp0[39:16] * e_mant0;
-        e_att1  <= e_amp0 + attack_steps_q;
+        e_att1  <= e_amp0 + e_att0;
         // E2: shift
         e_idx2  <= e_idx1;  e_st2 <= e_st1;  e_amp2 <= e_amp1;  e_att2 <= e_att1;
         e_dec2  <= 40'(e_prod1 >> e_sh1);
@@ -508,13 +522,30 @@
             sum[e_idx3] <= e_sum3;
         end
     end
-
+    
+    // Feelin fresh
+    always_ff @(posedge Clk) begin
+        if (reset) begin
+            sum_fresh_r <= '0;
+            for (int i = 0; i < NUM_OSCILLATORS; i++) states_q[i] <= IDLE;
+        end else begin
+            for (int i = 0; i < NUM_OSCILLATORS; i++) begin
+                states_q[i] <= states[i];
+                if (states[i] != states_q[i]) sum_fresh_r[i] <= 1'b0;   // new state
+            end
+            // E4 write-back counts only if it was computed in the voice's current state
+            if ((e_st3 == ATTACK || e_st3 == DECAY || e_st3 == RELEASE) &&
+                e_st3 == states[e_idx3] && e_st3 == states_q[e_idx3])
+                sum_fresh_r[e_idx3] <= 1'b1;
+        end
+    end
+    
     always_ff @(posedge Clk) begin
         // Stage 0: select oscillator, register the address
-        rd_addr_q     <= {sw[15], sw[14], counter[osc_switcher][31:21]};
-        rd_addr_user_q <= {sw[15], sw[14], counter[osc_switcher][31:23]}; // Half as many samples, two per word
+        rd_addr_q      <= {instr0[1:0], counter[osc_switcher][31:21]};
+        rd_addr_user_q <= {instr0[1:0], counter[osc_switcher][31:23]}; // Half as many samples, two per word
         half_sel_q0    <= counter[osc_switcher][22];
-        use_user_q0    <= sw[13];
+        use_user_q0    <= instr0[2];
         idx_q0         <= osc_switcher;
         // Stage 1: read from high-res wavetable (BRAM read of rd_addr_user_q happens in parallel)
         rd_data_hr     <= wavetable[rd_addr_q];
@@ -593,7 +624,7 @@
 
     // One full-scale voice (+/-2^32 in the mix) comes out at +/-2^(32-MIX_SHIFT), e.g. 1/16 of full scale with 32 voices.
     // The clip at +/-2^CLIP_MSB caps the output at +/-2^(31-LOWER_CEIL_BY).
-    assign audio_sig = mix_sum[MIX_WIDTH-1:MIX_SHIFT];
+    assign audio_sig = mix_sum[MIX_WIDTH-1-2:MIX_SHIFT];
 
 
 

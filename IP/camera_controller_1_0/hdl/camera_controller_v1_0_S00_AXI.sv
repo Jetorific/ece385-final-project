@@ -12,6 +12,7 @@ module camera_controller_v1_0_S00_AXI #(
     // Users to add ports here
     output logic [7:0]                          threshold,
     output logic                                overlay_mask,
+    output logic                                level_guide,
     output logic                                reset_frame_count,
     output logic                                capture_image,
     input  logic [31:0]                         frame_count,
@@ -283,12 +284,12 @@ module camera_controller_v1_0_S00_AXI #(
 
     // Pass status information up to the camera controller
     always_comb begin
-        // xxxxxxxx xxxxxxxx xxxxxxxO TTTTTTTT
         threshold           = slv_reg[0][7:0];
-        overlay_mask        = slv_reg[0][8];
         capture_image       = slv_reg[3][0];
         reset_frame_count   = !S_AXI_ARESETN;
         channel             = slv_reg[4][1:0];
+        level_guide         = slv_reg[5][0];
+        overlay_mask        = slv_reg[6][0];
     end
 
     // User logic ends

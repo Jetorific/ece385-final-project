@@ -47,11 +47,16 @@ module camera_controller_v1_0 #(
     output logic                                   s00_axi_rvalid,
     input  logic                                   s00_axi_rready
 );
+    localparam int FLASH_FRAMES = 10;
+
     logic [7:0]     threshold;
     logic           overlay_mask;
+    logic           level_guide;
     logic [31:0]    frame_count;
     logic           reset_frame_count;
     logic           capture_image;
+    logic           flash_screen;
+    logic [31:0]    flash_screen_frames;
     logic [1:0]     channel;
     
     logic [17:0] fb_addra;      // Indexing 153600 vertically-merged pixels
@@ -219,13 +224,23 @@ module camera_controller_v1_0 #(
     always_ff @(posedge clk) begin
         fb_wea <= 1'b0;
         tc_wea <= 1'b0;
-        if (reset_frame_count)
-            frame_count <= 'b0;
+        if (reset_frame_count) begin
+            frame_count         <= 'b0;
+            flash_screen_frames <= 'b0;
+            flash_screen        <= 1'b0;
+        end
+        if (capture_image) begin
+            flash_screen        <= 1'b1;
+            flash_screen_frames <= FLASH_FRAMES;
+        end else if (flash_screen_frames == 'b0) begin
+            flash_screen        <= 1'b0;
+        end
         if (vs_f) begin
             x <= '0; y <= '0; phase <= 1'b0;
         end else begin
             if (line_start && y == '0)
                 frame_count <= frame_count + 1'b1;
+                flash_screen_frames <= flash_screen_frames - 1'b1;
             if (line_end) begin
                 if (y < 10'd1000) y <= y + 1'b1;
                 x     <= '0;
@@ -319,13 +334,13 @@ module camera_controller_v1_0 #(
         is_waveform_point = (disp_drawY_d >= {1'b0, wd_lo}) && (disp_drawY_d <= {1'b0, wd_hi});
         
         if (in_range_d) begin
-            if (capture_image) begin
+            if (flash_screen) begin
                 disp_rgb = 24'hFFFFFF;
             end if (dbg_draw_pixel) begin
                 disp_rgb = 24'hF274D9;
             end else if (is_waveform_point) begin
                 disp_rgb = wave_color;
-            end else if (disp_drawY == 10'd240) begin
+            end else if (disp_drawY == 10'd240 && level_guide) begin
                 disp_rgb = 24'hEBDB34;
             end else begin
                 disp_rgb = {3{fb_rd_data[7:0]}};
@@ -352,6 +367,7 @@ module camera_controller_v1_0 #(
         .reset_frame_count(reset_frame_count),
         .threshold     (threshold),
         .overlay_mask  (overlay_mask),
+        .level_guide   (level_guide),
         .frame_count   (frame_count),
         .capture_image (capture_image),
         .vs            (vs_f),

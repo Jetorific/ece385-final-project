@@ -30,13 +30,14 @@ module adsr
     input  logic        gate,
     input  logic [31:0] sustain_level,  // Q1.31, shifted up to Q1.39 internally
     input  logic [39:0] sum,            // Next amplitude from the shared pipeline
+    input  logic        sum_fresh,     // Sum was computed for the current state
     output logic [39:0] amp,
     output state_t      state,
     output logic [15:0] envelope,
     output logic        free
 );
     localparam logic [39:0] MAX       = 40'h80_0000_0000;
-    localparam logic [39:0] AMP_FLOOR = 40'd1 << 29;     // -60 dB = 10^-3 * 2^39 ~= 2^29
+    localparam logic [39:0] AMP_FLOOR = 40'd1 << 23;   // CHANGED: -96 dB, envelope[15:0] reaches 0 here
 
     state_t      state_next;
     logic [39:0] amp_next;
@@ -70,7 +71,7 @@ module adsr
 
                 ATTACK: begin
                     if (!gate) state_next = RELEASE;
-                    else begin
+                    else if (sum_fresh) begin
                         if (sum >= MAX) begin
                             amp_next   = MAX;
                             state_next = DECAY;
@@ -85,7 +86,7 @@ module adsr
                     // the decrement (amp[39:16] * m >> (s-16)) truncates to 0 and amp stops falling.
                     // That is inaudible, and gate-off still moves to RELEASE, which frees the voice.
                     if (!gate) state_next = RELEASE;
-                    else begin
+                    else if (sum_fresh) begin
                         if (sum <= sustain_amp) begin   // Reached sustain
                             amp_next   = sustain_amp;
                             state_next = SUSTAIN;
@@ -100,12 +101,14 @@ module adsr
                 end
 
                 RELEASE: begin
-                    if (sum < AMP_FLOOR) begin          // Below -60 dB: done
-                        amp_next   = '0;
-                        state_next = IDLE;
-                        free       = 1'b1;
-                    end else
-                        amp_next = sum;
+                    if (sum_fresh) begin
+                        if (sum < AMP_FLOOR) begin          // Below -60 dB: done
+                            amp_next   = '0;
+                            state_next = IDLE;
+                            free       = 1'b1;
+                        end else
+                            amp_next = sum;
+                    end
                 end
 
                 default: state_next = IDLE;
