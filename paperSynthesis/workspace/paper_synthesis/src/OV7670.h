@@ -64,8 +64,6 @@ int waveform_write(const Waveform * src, u8 channel);
 // Normalizes a waveform by removing DC offset and maximizing peaks.
 void waveform_normalize(Waveform * const waveform);
 
-// Writes an ADSR envelope to the oscillator bank.
-void adsr_write(u32 attack, u32 decay, u32 sustain, u32 release, u8 channel);
 // -- CONFIG REGISTERS --
 
 // The following list of definitions is credited to Jonathan Corbet, referenced from the offial datasheet.

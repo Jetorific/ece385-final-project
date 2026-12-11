@@ -17,6 +17,7 @@
 #include "xintc.h"
 #include "midi_cc.h"
 #include "song.h"
+#include "envelope.h"
 #include <xtmrctr.h>
 
 extern XTmrCtr Usb_timer;	// Free-running 100 MHz counter started by MAX3421E_init()
@@ -350,23 +351,7 @@ int main() {
     init_platform();
     debug_messagep("Hello World\r\n");
 
-    adsr_write(10, 200, 100, 500, 0);	// Marimba
-    adsr_write(10, 200, 100, 500, 4);	// Marimba
-
-    adsr_write(1000, 1000, 80, 1000, 1);	// Long attack
-    adsr_write(1000, 1000, 80, 1000, 5);	// Long attack
-
-    adsr_write(5, 1500, 0, 1500, 2);	// Short attack, long decay/release
-    adsr_write(5, 1500, 0, 1500, 6);	// Short attack, long decay/release
-
-    adsr_write(3, 300, 50, 300, 3);	// Short attack, short decay/release
-    adsr_write(3, 300, 50, 300, 7);	// Short attack, short decay/release
-
-//    adsr_write(1000, 1000, 20, 1000, 2);
-
-//    XGpio_Initialize(&Gpio_hex, XPAR_GPIO_USB_KEYCODE_DEVICE_ID);
-//   	XGpio_SetDataDirection(&Gpio_hex, 1, 0x00000000); //configure hex display GPIO
-//   	XGpio_SetDataDirection(&Gpio_hex, 2, 0x00000000); //configure hex display GPIO
+    envelopes_init();
 
     XGpio_Initialize(&Gpio_midi, XPAR_GPIO_MIDI_DEVICE_ID);
     XGpio_SetDataDirection(&Gpio_midi, SD_GPIO_CHANNEL, SD_GPIO_DONE); // reset bit = output, done bit = input
