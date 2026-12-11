@@ -4,7 +4,7 @@
     "xci_name": "mb_block_oscillator_bank_0_0",
     "cell_name": "oscillator_bank_0",
     "component_reference": "xilinx.com:user:oscillator_bank:1.0",
-    "ip_revision": "22",
+    "ip_revision": "23",
     "gen_directory": "../../../../../../paperSynthesis.gen/sources_1/bd/mb_block/ip/mb_block_oscillator_bank_0_0",
     "parameters": {
       "component_parameters": {
@@ -37,7 +37,7 @@
       },
       "runtime_parameters": {
         "IPCONTEXT": [ { "value": "IP_Integrator" } ],
-        "IPREVISION": [ { "value": "22" } ],
+        "IPREVISION": [ { "value": "23" } ],
         "MANAGED": [ { "value": "TRUE" } ],
         "OUTPUTDIR": [ { "value": "../../../../../../paperSynthesis.gen/sources_1/bd/mb_block/ip/mb_block_oscillator_bank_0_0" } ],
         "SELECTEDSIMMODEL": [ { "value": "" } ],
