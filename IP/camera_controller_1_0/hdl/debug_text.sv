@@ -48,7 +48,6 @@ module debug_text(
         font_addr = {char_ascii, drawY[3:0]};
         pixel = char_data[7-drawX[2:0]];
         
-        // Draw nothing for ascii 0
-        draw_pixel = (pixel ^ invert) && (char_ascii != 0);
+        draw_pixel = pixel ^ invert;
     end
 endmodule

@@ -4,7 +4,7 @@
     "xci_name": "mb_block_camera_controller_0_0",
     "cell_name": "camera_controller_0",
     "component_reference": "xilinx.com:user:camera_controller:1.0",
-    "ip_revision": "21",
+    "ip_revision": "22",
     "gen_directory": "../../../../../../paperSynthesis.gen/sources_1/bd/mb_block/ip/mb_block_camera_controller_0_0",
     "parameters": {
       "component_parameters": {
@@ -35,7 +35,7 @@
       },
       "runtime_parameters": {
         "IPCONTEXT": [ { "value": "IP_Integrator" } ],
-        "IPREVISION": [ { "value": "21" } ],
+        "IPREVISION": [ { "value": "22" } ],
         "MANAGED": [ { "value": "TRUE" } ],
         "OUTPUTDIR": [ { "value": "../../../../../../paperSynthesis.gen/sources_1/bd/mb_block/ip/mb_block_camera_controller_0_0" } ],
         "SELECTEDSIMMODEL": [ { "value": "" } ],

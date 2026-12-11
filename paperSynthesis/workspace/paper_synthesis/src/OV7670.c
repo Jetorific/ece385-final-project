@@ -1,3 +1,4 @@
+#include "register_defs.h"
 #include "OV7670.h"
 #include "xiic_l.h"
 #include "xil_printf.h"

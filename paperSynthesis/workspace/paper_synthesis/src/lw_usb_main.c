@@ -8,7 +8,9 @@
 #include "lw_usb/transfer.h"
 #include "lw_usb/HID.h"
 #include "lw_usb/MIDI.h"
+#include "register_defs.h"
 #include "OV7670.h"
+#include "debug.h"
 
 #include "xparameters.h"
 #include <xgpio.h>
@@ -179,6 +181,10 @@ int main() {
 
     init_platform();
     xil_printf("Hello World\r\n");
+    debug_message("Hello World\r\n", 0);
+    debug_putc(5, 5, 'W', 0);
+    debug_putc(7, 7, 'L', 1);
+
     adsr_write(10, 200, 100, 500, 0);	// Marimba
     adsr_write(1000, 1000, 80, 1000, 2);	// Long attack
     adsr_write(1000, 1000, 80, 1000, 4);	// Long attack

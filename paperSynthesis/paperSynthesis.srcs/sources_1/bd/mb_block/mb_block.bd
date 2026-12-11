@@ -45,8 +45,8 @@
         "m08_couplers": {},
         "m09_couplers": {}
       },
-      "camera_controller_0": "",
-      "oscillator_bank_0": ""
+      "oscillator_bank_0": "",
+      "camera_controller_0": ""
     },
     "interface_ports": {
       "gpio_usb_rst": {
@@ -1777,12 +1777,6 @@
           }
         }
       },
-      "camera_controller_0": {
-        "vlnv": "xilinx.com:user:camera_controller:1.0",
-        "xci_name": "mb_block_camera_controller_0_0",
-        "xci_path": "ip\\mb_block_camera_controller_0_0\\mb_block_camera_controller_0_0.xci",
-        "inst_hier_path": "camera_controller_0"
-      },
       "oscillator_bank_0": {
         "vlnv": "xilinx.com:user:oscillator_bank:1.0",
         "xci_name": "mb_block_oscillator_bank_0_0",
@@ -1793,6 +1787,12 @@
             "value": "32"
           }
         }
+      },
+      "camera_controller_0": {
+        "vlnv": "xilinx.com:user:camera_controller:1.0",
+        "xci_name": "mb_block_camera_controller_0_0",
+        "xci_path": "ip\\mb_block_camera_controller_0_0\\mb_block_camera_controller_0_0.xci",
+        "inst_hier_path": "camera_controller_0"
       }
     },
     "interface_nets": {
@@ -2032,9 +2032,9 @@
           "microblaze_0_axi_periph/M07_ACLK",
           "microblaze_0_axi_periph/M08_ACLK",
           "microblaze_0_axi_periph/M09_ACLK",
+          "oscillator_bank_0/s00_axi_aclk",
           "camera_controller_0/clk",
-          "camera_controller_0/s00_axi_aclk",
-          "oscillator_bank_0/s00_axi_aclk"
+          "camera_controller_0/s00_axi_aclk"
         ]
       },
       "microblaze_0_intr": {
@@ -2104,8 +2104,8 @@
           "microblaze_0_axi_periph/M07_ARESETN",
           "microblaze_0_axi_periph/M08_ARESETN",
           "microblaze_0_axi_periph/M09_ARESETN",
-          "camera_controller_0/s00_axi_aresetn",
-          "oscillator_bank_0/s00_axi_aresetn"
+          "oscillator_bank_0/s00_axi_aresetn",
+          "camera_controller_0/s00_axi_aresetn"
         ]
       },
       "spi_usb_io0_o": {

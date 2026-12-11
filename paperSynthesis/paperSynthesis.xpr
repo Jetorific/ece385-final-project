@@ -68,13 +68,13 @@
     <Option Name="WTVcsLaunchSim" Val="0"/>
     <Option Name="WTRivieraLaunchSim" Val="0"/>
     <Option Name="WTActivehdlLaunchSim" Val="0"/>
-    <Option Name="WTXSimExportSim" Val="51"/>
-    <Option Name="WTModelSimExportSim" Val="51"/>
-    <Option Name="WTQuestaExportSim" Val="51"/>
+    <Option Name="WTXSimExportSim" Val="52"/>
+    <Option Name="WTModelSimExportSim" Val="52"/>
+    <Option Name="WTQuestaExportSim" Val="52"/>
     <Option Name="WTIesExportSim" Val="0"/>
-    <Option Name="WTVcsExportSim" Val="51"/>
-    <Option Name="WTRivieraExportSim" Val="51"/>
-    <Option Name="WTActivehdlExportSim" Val="51"/>
+    <Option Name="WTVcsExportSim" Val="52"/>
+    <Option Name="WTRivieraExportSim" Val="52"/>
+    <Option Name="WTActivehdlExportSim" Val="52"/>
     <Option Name="GenerateIPUpgradeLog" Val="TRUE"/>
     <Option Name="XSimRadix" Val="hex"/>
     <Option Name="XSimTimeUnit" Val="ns"/>
@@ -255,16 +255,16 @@
         <Option Name="UseBlackboxStub" Val="1"/>
       </Config>
     </FileSet>
-    <FileSet Name="mb_block_camera_controller_0_0" Type="BlockSrcs" RelSrcDir="$PSRCDIR/mb_block_camera_controller_0_0" RelGenDir="$PGENDIR/mb_block_camera_controller_0_0">
+    <FileSet Name="mb_block_oscillator_bank_0_0" Type="BlockSrcs" RelSrcDir="$PSRCDIR/mb_block_oscillator_bank_0_0" RelGenDir="$PGENDIR/mb_block_oscillator_bank_0_0">
       <Config>
-        <Option Name="TopModule" Val="mb_block_camera_controller_0_0"/>
+        <Option Name="TopModule" Val="mb_block_oscillator_bank_0_0"/>
         <Option Name="dataflowViewerSettings" Val="min_width=16"/>
         <Option Name="UseBlackboxStub" Val="1"/>
       </Config>
     </FileSet>
-    <FileSet Name="mb_block_oscillator_bank_0_0" Type="BlockSrcs" RelSrcDir="$PSRCDIR/mb_block_oscillator_bank_0_0" RelGenDir="$PGENDIR/mb_block_oscillator_bank_0_0">
+    <FileSet Name="mb_block_camera_controller_0_0" Type="BlockSrcs" RelSrcDir="$PSRCDIR/mb_block_camera_controller_0_0" RelGenDir="$PGENDIR/mb_block_camera_controller_0_0">
       <Config>
-        <Option Name="TopModule" Val="mb_block_oscillator_bank_0_0"/>
+        <Option Name="TopModule" Val="mb_block_camera_controller_0_0"/>
         <Option Name="dataflowViewerSettings" Val="min_width=16"/>
         <Option Name="UseBlackboxStub" Val="1"/>
       </Config>
@@ -319,7 +319,7 @@
       <Report Name="ROUTE_DESIGN.REPORT_METHODOLOGY" Enabled="1"/>
       <RQSFiles/>
     </Run>
-    <Run Id="mb_block_camera_controller_0_0_synth_1" Type="Ft3:Synth" SrcSet="mb_block_camera_controller_0_0" Part="xc7s50csga324-1" ConstrsSet="mb_block_camera_controller_0_0" Description="Vivado Synthesis Defaults" AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" Dir="$PRUNDIR/mb_block_camera_controller_0_0_synth_1" IncludeInArchive="true" IsChild="false" AutoIncrementalDir="$PSRCDIR/utils_1/imports/mb_block_camera_controller_0_0_synth_1" AutoRQSDir="$PSRCDIR/utils_1/imports/mb_block_camera_controller_0_0_synth_1">
+    <Run Id="mb_block_oscillator_bank_0_0_synth_1" Type="Ft3:Synth" SrcSet="mb_block_oscillator_bank_0_0" Part="xc7s50csga324-1" ConstrsSet="mb_block_oscillator_bank_0_0" Description="Vivado Synthesis Defaults" AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" Dir="$PRUNDIR/mb_block_oscillator_bank_0_0_synth_1" IncludeInArchive="true" IsChild="false" AutoIncrementalDir="$PSRCDIR/utils_1/imports/mb_block_oscillator_bank_0_0_synth_1" AutoRQSDir="$PSRCDIR/utils_1/imports/mb_block_oscillator_bank_0_0_synth_1">
       <Strategy Version="1" Minor="2">
         <StratHandle Name="Vivado Synthesis Defaults" Flow="Vivado Synthesis 2022">
           <Desc>Vivado Synthesis Defaults</Desc>
@@ -331,7 +331,7 @@
       <Report Name="ROUTE_DESIGN.REPORT_METHODOLOGY" Enabled="1"/>
       <RQSFiles/>
     </Run>
-    <Run Id="mb_block_oscillator_bank_0_0_synth_1" Type="Ft3:Synth" SrcSet="mb_block_oscillator_bank_0_0" Part="xc7s50csga324-1" ConstrsSet="mb_block_oscillator_bank_0_0" Description="Vivado Synthesis Defaults" AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" Dir="$PRUNDIR/mb_block_oscillator_bank_0_0_synth_1" IncludeInArchive="true" IsChild="false" AutoIncrementalDir="$PSRCDIR/utils_1/imports/mb_block_oscillator_bank_0_0_synth_1" AutoRQSDir="$PSRCDIR/utils_1/imports/mb_block_oscillator_bank_0_0_synth_1">
+    <Run Id="mb_block_camera_controller_0_0_synth_1" Type="Ft3:Synth" SrcSet="mb_block_camera_controller_0_0" Part="xc7s50csga324-1" ConstrsSet="mb_block_camera_controller_0_0" Description="Vivado Synthesis Defaults" AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" Dir="$PRUNDIR/mb_block_camera_controller_0_0_synth_1" IncludeInArchive="true" IsChild="false" AutoIncrementalDir="$PSRCDIR/utils_1/imports/mb_block_camera_controller_0_0_synth_1" AutoRQSDir="$PSRCDIR/utils_1/imports/mb_block_camera_controller_0_0_synth_1">
       <Strategy Version="1" Minor="2">
         <StratHandle Name="Vivado Synthesis Defaults" Flow="Vivado Synthesis 2022">
           <Desc>Vivado Synthesis Defaults</Desc>
@@ -395,7 +395,7 @@
       <Report Name="ROUTE_DESIGN.REPORT_METHODOLOGY" Enabled="1"/>
       <RQSFiles/>
     </Run>
-    <Run Id="mb_block_camera_controller_0_0_impl_1" Type="Ft2:EntireDesign" Part="xc7s50csga324-1" ConstrsSet="mb_block_camera_controller_0_0" Description="Default settings for Implementation." AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" SynthRun="mb_block_camera_controller_0_0_synth_1" IncludeInArchive="false" IsChild="false" GenFullBitstream="true" AutoIncrementalDir="$PSRCDIR/utils_1/imports/mb_block_camera_controller_0_0_impl_1" AutoRQSDir="$PSRCDIR/utils_1/imports/mb_block_camera_controller_0_0_impl_1">
+    <Run Id="mb_block_oscillator_bank_0_0_impl_1" Type="Ft2:EntireDesign" Part="xc7s50csga324-1" ConstrsSet="mb_block_oscillator_bank_0_0" Description="Default settings for Implementation." AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" SynthRun="mb_block_oscillator_bank_0_0_synth_1" IncludeInArchive="false" IsChild="false" GenFullBitstream="true" AutoIncrementalDir="$PSRCDIR/utils_1/imports/mb_block_oscillator_bank_0_0_impl_1" AutoRQSDir="$PSRCDIR/utils_1/imports/mb_block_oscillator_bank_0_0_impl_1">
       <Strategy Version="1" Minor="2">
         <StratHandle Name="Vivado Implementation Defaults" Flow="Vivado Implementation 2022">
           <Desc>Default settings for Implementation.</Desc>
@@ -414,7 +414,7 @@
       <Report Name="ROUTE_DESIGN.REPORT_METHODOLOGY" Enabled="1"/>
       <RQSFiles/>
     </Run>
-    <Run Id="mb_block_oscillator_bank_0_0_impl_1" Type="Ft2:EntireDesign" Part="xc7s50csga324-1" ConstrsSet="mb_block_oscillator_bank_0_0" Description="Default settings for Implementation." AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" SynthRun="mb_block_oscillator_bank_0_0_synth_1" IncludeInArchive="false" IsChild="false" GenFullBitstream="true" AutoIncrementalDir="$PSRCDIR/utils_1/imports/mb_block_oscillator_bank_0_0_impl_1" AutoRQSDir="$PSRCDIR/utils_1/imports/mb_block_oscillator_bank_0_0_impl_1">
+    <Run Id="mb_block_camera_controller_0_0_impl_1" Type="Ft2:EntireDesign" Part="xc7s50csga324-1" ConstrsSet="mb_block_camera_controller_0_0" Description="Default settings for Implementation." AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" SynthRun="mb_block_camera_controller_0_0_synth_1" IncludeInArchive="false" IsChild="false" GenFullBitstream="true" AutoIncrementalDir="$PSRCDIR/utils_1/imports/mb_block_camera_controller_0_0_impl_1" AutoRQSDir="$PSRCDIR/utils_1/imports/mb_block_camera_controller_0_0_impl_1">
       <Strategy Version="1" Minor="2">
         <StratHandle Name="Vivado Implementation Defaults" Flow="Vivado Implementation 2022">
           <Desc>Default settings for Implementation.</Desc>

@@ -136,7 +136,7 @@ module camera_controller_v1_0 #(
         .wea(dbg_wea),
         
         .addrb(dbg_addrb),
-        .clkb(clk),
+        .clkb(disp_pixel_clk),
         .doutb(dbg_rd_data),
         .enb(1'b1)
     );
@@ -285,8 +285,8 @@ module camera_controller_v1_0 #(
     
     logic dbg_draw_pixel;
     debug_text debug (
-        .drawX(disp_drawX_d),
-        .drawY(disp_drawY_d),
+        .drawX(disp_drawX),
+        .drawY(disp_drawY),
         .regs_data(dbg_rd_data),
         
         .regs_addr(dbg_addrb),

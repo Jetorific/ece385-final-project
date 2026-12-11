@@ -7,7 +7,7 @@ module camera_controller_v1_0_S00_AXI #(
     // Do not modify the parameters beyond this line
 
     parameter int C_S_AXI_DATA_WIDTH = 32,
-    parameter int C_S_AXI_ADDR_WIDTH = 12   // Need 640 columns + 16 slave registers (+2 for alignment)
+    parameter int C_S_AXI_ADDR_WIDTH = 13   // 8 KB: regs 0x000, waveform 0x400, debug text 0x1000-0x195F
 )(
     // Users to add ports here
     output logic [7:0]                          threshold,
@@ -167,12 +167,16 @@ module camera_controller_v1_0_S00_AXI #(
             wd_we   <= 1'b0;
             wd_addr <= '0;
             wd_data <= '0;
-        end else begin
-            wd_we   <= slv_reg_wren && wr_is_bram;
-            wd_addr <= 10'(wr_idx - BRAM_BASE_IDX);
-            wd_data <= S_AXI_WDATA[8:0];
             
-            dbg_we   <= slv_reg_wren && wr_is_debug;
+            dbg_we   <= 1'b0;
+            dbg_addr <= '0;
+            dbg_data <= '0;
+        end else begin
+            wd_we    <= slv_reg_wren && wr_is_bram;
+            wd_addr  <= 10'(wr_idx - BRAM_BASE_IDX);
+            wd_data  <= S_AXI_WDATA[8:0];
+            
+            dbg_we   <= (slv_reg_wren && wr_is_debug) ? S_AXI_WSTRB : 4'b0;
             dbg_addr <= 10'(wr_idx - DEBUG_BASE_IDX);
             dbg_data <= S_AXI_WDATA[31:0];
         end
