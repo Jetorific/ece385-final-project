@@ -120,7 +120,7 @@ void parse_command(u8 rcv_char) {
 		debug_messagepf("Set threshold to %02x\r\n", cam_status.threshold);
 		set_status(cam_status);
 	} else if (rcv_char == ' ') {
-		if (waveform_snapshot(&pixel_waveform)) {
+		if (waveform_snapshot(&pixel_waveform, 0)) {
 			if (print_waveforms) {
 				waveform_print(&pixel_waveform);
 			}
@@ -133,13 +133,14 @@ void parse_command(u8 rcv_char) {
 			waveform_print(&osc_waveform);
 		}
 	} else if (rcv_char >= 48 && rcv_char <= 51) {
-		if (!waveform_snapshot(&pixel_waveform)) {return;};
+		u8 channel = rcv_char - 48;
+		if (!waveform_snapshot(&pixel_waveform, channel)) {return;};
 		waveform_resample(&pixel_waveform, &osc_waveform);
 		waveform_normalize(&osc_waveform);
 		if (print_waveforms) {
 			waveform_print(&osc_waveform);
 		}
-		waveform_write(&osc_waveform, rcv_char - 48);
+		waveform_write(&osc_waveform, channel);
 	} else if (rcv_char == 'p') {
 		print_waveforms ^= 0x1;
 		print_waveforms &= 0x1;

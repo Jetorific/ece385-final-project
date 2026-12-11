@@ -111,6 +111,7 @@ int waveform_write(const Waveform * waveform, u8 channel) {
 		debug_messagep("Waveforms must be 1024 samples to be written to the oscillator bank.\r\n");
 		return 0;
 	}
+	Xil_Out32(CAM_BASE + CAM_CHANNEL, channel);
 	const int16_t * src_arr	= waveform->samples + waveform->wave_start;
 	for (int i = 0; i < 512; i++) {
 		int16_t sample0 = src_arr[i*2];
@@ -196,8 +197,10 @@ void waveform_print(const Waveform * waveform) {
 	debug_messagepf("Start: %d \t\tEnd: %d\r\n", waveform->wave_start, waveform->wave_end);
 }
 
+static int num_repetitions = 0;
+
 // Needs waveform->samples to have NUM_COLS elements
-int waveform_snapshot(Waveform * const waveform) {
+int waveform_snapshot(Waveform * const waveform, u8 channel) {
     u32 val, num_pixels, pos_sum;
     int16_t avg_pos;
 
@@ -215,6 +218,8 @@ int waveform_snapshot(Waveform * const waveform) {
     } while (vs != 1);
     debug_messagepf("VS: %d\t\tCycles: %d\r\nCapturing waveform.\r\n", vs, cycles);
     Xil_Out32(CAM_BASE + CAM_CAPTURE, 0x1);
+
+    Xil_Out32(CAM_BASE + CAM_CHANNEL, channel);
 
     const u32 MAGIC_SCALING_FACTOR 	= 65536/NUM_ROWS;	// Scaling 	[0, NUM_ROWS-1] to 	[0, 65535]
     const u32 MAGIC_SHIFT			= 32768;			// Shifting [0, 65535] 		to 	[-32768, 32767]
@@ -262,10 +267,16 @@ int waveform_snapshot(Waveform * const waveform) {
     debug_messagepf("Waveform captured with %d samples. \r\n", nsamples);
     Xil_Out32(CAM_BASE + CAM_CAPTURE, 0x0);
     if (nsamples < 100) {
-    	debug_messagep("Not enough samples. Retrying in 10ms.");
-    	usleep(10000);
-    	return waveform_snapshot(waveform);
+    	debug_messagep("Not enough samples. Retrying in 100ms.");
+    	num_repetitions++;
+    	usleep(100000);
+    	if (num_repetitions > 10) {
+    		num_repetitions = 0;
+    		return 0;
+    	}
+    	return waveform_snapshot(waveform, channel);
     }
+    num_repetitions = 0;
 
     waveform->wave_start 	= wave_start;
     waveform->wave_end 		= wave_end;

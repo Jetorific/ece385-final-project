@@ -17,11 +17,12 @@ module camera_controller_v1_0_S00_AXI #(
     input  logic [31:0]                         frame_count,
     input  logic                                vs,
     input  logic                                hs,
+    output logic [1:0]                          channel,
     
     output logic [9:0]                          tc_addr,
     input  logic [25:0]                         tc_data,
 
-    output logic [9:0]                          wd_addr,
+    output logic [11:0]                         wd_addr,
     output logic [8:0]                          wd_data,
     output logic                                wd_we,
     
@@ -173,7 +174,7 @@ module camera_controller_v1_0_S00_AXI #(
             dbg_data <= '0;
         end else begin
             wd_we    <= slv_reg_wren && wr_is_bram;
-            wd_addr  <= 10'(wr_idx - BRAM_BASE_IDX);
+            wd_addr  <= 12'(wr_idx - BRAM_BASE_IDX) + ({10'd0, channel} << 9) + ({10'd0, channel} << 7);
             wd_data  <= S_AXI_WDATA[8:0];
             
             dbg_we   <= (slv_reg_wren && wr_is_debug) ? S_AXI_WSTRB : 4'b0;
@@ -287,6 +288,7 @@ module camera_controller_v1_0_S00_AXI #(
         overlay_mask        = slv_reg[0][8];
         capture_image       = slv_reg[3][0];
         reset_frame_count   = !S_AXI_ARESETN;
+        channel             = slv_reg[4][1:0];
     end
 
     // User logic ends

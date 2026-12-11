@@ -44,7 +44,7 @@ int OV7670_init(void);
 void set_status(CameraStatus status);
 
 // Takes a snapshot of the waveform being read from BRAM. Returns 1 on success, 0 on failure.
-int waveform_snapshot(Waveform * const waveform);
+int waveform_snapshot(Waveform * const waveform, u8 channel);
 
 // Prints a waveform (of NUM_COLS) to the console.
 void waveform_print(const Waveform * waveform);

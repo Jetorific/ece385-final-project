@@ -52,6 +52,7 @@ module camera_controller_v1_0 #(
     logic [31:0]    frame_count;
     logic           reset_frame_count;
     logic           capture_image;
+    logic [1:0]     channel;
     
     logic [17:0] fb_addra;      // Indexing 153600 vertically-merged pixels
     logic [7:0]  fb_wr_data;    // 9 bits per "pixeL"
@@ -101,12 +102,12 @@ module camera_controller_v1_0 #(
         .web(1'b0)
     );
     
-    logic [9:0] wd_addra;       // Indexing 640 columns
-    logic [8:0] wd_wr_data;     // 9 bits of data per column
-    logic       wd_wea;
+    logic [11:0] wd_addra;       // Indexing 640*4 = 2560 columns
+    logic [8:0]  wd_wr_data;     // 9 bits of data per column
+    logic        wd_wea;
     
-    logic [9:0] wd_addrb;
-    logic [8:0] wd_rd_data;
+    logic [11:0] wd_addrb;
+    logic [8:0]  wd_rd_data;
     
     blk_mem_gen_2 waveform_disp (
         .addra(wd_addra),
@@ -274,7 +275,8 @@ module camera_controller_v1_0 #(
     logic [8:0] wd_prev, wd_lo, wd_hi;
     
     always_comb begin
-        wd_addrb = disp_drawX;
+        // channel*640 + x
+        wd_addrb = ({10'd0, channel} << 9) + ({10'd0, channel} << 7) + {2'd0, disp_drawX};
         if (disp_drawX_d == 10'd0) begin          // no previous column
             wd_lo = wd_rd_data; wd_hi = wd_rd_data;
         end else begin
@@ -295,8 +297,17 @@ module camera_controller_v1_0 #(
         .draw_pixel(dbg_draw_pixel)
     );
     
+    logic [23:0] wave_color;
     always_comb begin
-        
+        unique case (channel)
+            2'b00:  wave_color = 24'hEB4034;
+            2'b01:  wave_color = 24'hF5AF0C;
+            2'b10:  wave_color = 24'h64F51B;
+            2'b11:  wave_color = 24'h20BEF7;
+        endcase
+    end
+    
+    always_comb begin  
         in_range = (disp_drawX < 10'd640) && (disp_drawY < 10'd480);
         
         // y*640 + x = (y<<9) + (y<<7) + x
@@ -308,10 +319,14 @@ module camera_controller_v1_0 #(
         is_waveform_point = (disp_drawY_d >= {1'b0, wd_lo}) && (disp_drawY_d <= {1'b0, wd_hi});
         
         if (in_range_d) begin
-            if (dbg_draw_pixel) begin
+            if (capture_image) begin
+                disp_rgb = 24'hFFFFFF;
+            end if (dbg_draw_pixel) begin
                 disp_rgb = 24'hF274D9;
             end else if (is_waveform_point) begin
-                disp_rgb = 24'hFF0000;
+                disp_rgb = wave_color;
+            end else if (disp_drawY == 10'd240) begin
+                disp_rgb = 24'hEBDB34;
             end else begin
                 disp_rgb = {3{fb_rd_data[7:0]}};
             end
@@ -341,6 +356,7 @@ module camera_controller_v1_0 #(
         .capture_image (capture_image),
         .vs            (vs_f),
         .hs            (hs_now),
+        .channel       (channel),
         
         .tc_addr       (tc_addrb),
         .tc_data       (tc_rdb_data),

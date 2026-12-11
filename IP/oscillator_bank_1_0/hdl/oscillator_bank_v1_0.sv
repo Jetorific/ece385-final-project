@@ -6,7 +6,7 @@
     import common_pkg::*;
  #(
     // Users to add parameters here
-    parameter int NUM_OSCILLATORS = 4,
+    parameter int NUM_OSCILLATORS = 32,
 
     
 

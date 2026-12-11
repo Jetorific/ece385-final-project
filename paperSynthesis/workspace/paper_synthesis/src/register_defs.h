@@ -23,6 +23,7 @@
 #define CAM_FRAME_C		0x004	// Byte offset to frame count				(R)
 #define CAM_SYNC		0x008	// Byte offset to camera sync				(R)
 #define CAM_CAPTURE		0x00C	// Byte offset to capture image				(RW)
+#define CAM_CHANNEL		0x010	// Byte offset to channel select			(RW)
 
 #define OSC_BASE 		XPAR_OSCILLATOR_BANK_0_S00_AXI_BASEADDR
 #define OSC_WAVETABLE	0x2000	// Byte offset to wavetables				(W)
