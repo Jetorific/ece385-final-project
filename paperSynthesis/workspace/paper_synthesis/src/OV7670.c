@@ -4,11 +4,12 @@
 #include "xil_printf.h"
 #include "sleep.h"
 #include "xil_io.h"
+#include "debug.h"
 
 //#define COLOR_BAR_TEST
 CameraStatus cam_status = {
 	.overlay 	= 1,	// Do overlay: 0 or 1
-	.threshold 	= 0x46	// Pixels less than this value are masked
+	.threshold 	= 0x20	// Pixels less than this value are masked
 };
 
 static inline int16_t clamp16(int64_t x) {
@@ -420,5 +421,4 @@ int cfg(const char *msg, u8 reg, u8 val, u8 mask) {
 void set_status(CameraStatus status) {
     u32 status_reg = ((u32)status.overlay << 8) | status.threshold;
     Xil_Out32(CAM_BASE + CAM_STATUS, status_reg);
-    xil_printf("Programmed camera status register: %04x\r\n", status_reg);
 }

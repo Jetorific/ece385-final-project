@@ -21,8 +21,8 @@
 
 
 module debug_text(
-    input  logic [9:0]  drawX,
-    input  logic [9:0]  drawY,
+    input  logic [9:0]  drawX,      drawY,
+    input  logic [9:0]  drawX_d,    drawY_d,
     input  logic [31:0] regs_data,
     
     output logic [9:0]  regs_addr,
@@ -41,12 +41,12 @@ module debug_text(
         // Gets regs_data by indexing slv_regs in ..._AXI.sv
         regs_addr = (drawY >> 4) * 20 + (drawX >> 5);
         
-        char_byte = regs_data[drawX[4:3]*8 +: 8];
+        char_byte = regs_data[drawX_d[4:3]*8 +: 8];
         char_ascii = char_byte[6:0];
         invert = char_byte[7];
         
-        font_addr = {char_ascii, drawY[3:0]};
-        pixel = char_data[7-drawX[2:0]];
+        font_addr = {char_ascii, drawY_d[3:0]};
+        pixel = char_data[7-drawX_d[2:0]];
         
         draw_pixel = pixel ^ invert;
     end

@@ -95,15 +95,19 @@ static int realtime_mode = 0;
 void parse_command(u8 rcv_char) {
 	if (rcv_char == 'w') {
 		cam_status.threshold += 0x01;
+		debug_messagepf("Set threshold to %02x\r\n", cam_status.threshold);
 		set_status(cam_status);
 	} else if (rcv_char == 'W') {
 		cam_status.threshold += 0x10;
+		debug_messagepf("Set threshold to %02x\r\n", cam_status.threshold);
 		set_status(cam_status);
 	} else if (rcv_char == 's') {
 		cam_status.threshold -= 0x01;
+		debug_messagepf("Set threshold to %02x\r\n", cam_status.threshold);
 		set_status(cam_status);
 	} else if (rcv_char == 'S') {
 		cam_status.threshold -= 0x10;
+		debug_messagepf("Set threshold to %02x\r\n", cam_status.threshold);
 		set_status(cam_status);
 	} else if (rcv_char == ' ') {
 		if (waveform_snapshot(&pixel_waveform)) {
@@ -111,7 +115,7 @@ void parse_command(u8 rcv_char) {
 				waveform_print(&pixel_waveform);
 			}
 		} else {
-			xil_printf("Waveform capture failed.");
+			debug_messagep("Waveform capture failed.");
 		}
 	} else if (rcv_char == 'r') {
 		waveform_resample(&pixel_waveform, &osc_waveform);
@@ -181,9 +185,6 @@ int main() {
 
     init_platform();
     xil_printf("Hello World\r\n");
-    debug_message("Hello World\r\n", 0);
-    debug_putc(5, 5, 'W', 0);
-    debug_putc(7, 7, 'L', 1);
 
     adsr_write(10, 200, 100, 500, 0);	// Marimba
     adsr_write(1000, 1000, 80, 1000, 2);	// Long attack
@@ -225,12 +226,13 @@ int main() {
 	BYTE errorflag = 0; //flag once we get an error device so we don't keep dumping out state info
 	BYTE device;
 
-	xil_printf("initializing MAX3421E...\r\n");
+	debug_messagep("Initializing MAX3421E...\r\n");
 	MAX3421E_init();
-	xil_printf("initializing USB...\r\n");
+	debug_messagep("Initializing USB...\r\n");
 	USB_init();
-	xil_printf("initializing OV7670...\r\n");
+	debug_messagep("Initializing OV7670...\r\n");
 	OV7670_init();
+	debug_messagep("Camera initialized.");
 	while (1) {
 		//A tick here means one loop through the USB main handler
 //		xil_printf(".");

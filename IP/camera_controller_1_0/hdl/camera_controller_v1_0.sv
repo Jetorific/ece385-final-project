@@ -7,7 +7,7 @@ module camera_controller_v1_0 #(
     // Do not modify the parameters beyond this line
 
     parameter int C_S00_AXI_DATA_WIDTH = 32,
-    parameter int C_S00_AXI_ADDR_WIDTH = 12     // Need 640 columns + 16 slave registers (+2 for alignment)
+    parameter int C_S00_AXI_ADDR_WIDTH = 13   // 8 KB: regs 0x000, waveform 0x400, debug text 0x1000-0x195F
 )(
     // Users to add ports here
     input  logic        clk,          // system clock (sys_clk_100)
@@ -267,11 +267,11 @@ module camera_controller_v1_0 #(
     
     // Read camera data from BRAM
     logic in_range, in_range_d;
+    logic [9:0] disp_drawX_d;
     logic [9:0] disp_drawY_d;
     logic is_waveform_point;
 
     logic [8:0] wd_prev, wd_lo, wd_hi;
-    logic [9:0] disp_drawX_d;
     
     always_comb begin
         wd_addrb = disp_drawX;
@@ -287,6 +287,8 @@ module camera_controller_v1_0 #(
     debug_text debug (
         .drawX(disp_drawX),
         .drawY(disp_drawY),
+        .drawX_d(disp_drawX_d),
+        .drawY_d(disp_drawY_d),
         .regs_data(dbg_rd_data),
         
         .regs_addr(dbg_addrb),

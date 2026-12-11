@@ -30,13 +30,18 @@ void debug_clear() {
 	}
 }
 
-void debug_message(const char * s, u8 invert) {
+void debug_message(const char * s) {
 	u8 col = 0;
 	while (col < DEBUG_COLS) {
-		if (*s) {
-			debug_putc(DEBUG_ROWS-1, col++, *s++, invert);
+		if (*s && (*s != '\r') && (*s != '\n')) {
+			debug_putc(DEBUG_ROWS-1, col++, *s++, 0);
 		} else {
 			debug_putc(DEBUG_ROWS-1, col++, 0x00, 0);
 		}
 	}
+}
+
+void debug_messagep(const char * s) {
+	debug_message(s);
+	xil_printf(s);
 }
