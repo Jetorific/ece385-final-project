@@ -210,3 +210,9 @@ set_false_path -from [get_ports {S_CAM_PCLK S_CAM_VS S_CAM_HS {S_CAM_DATA[*]}}]
 set_max_delay -datapath_only -from [get_cells {mb_block_i/oscillator_bank_0/inst/audio_hold_reg[*]}] -to [get_cells {audio/ch*_pending_reg[*]}] 20.000
 set_max_delay -datapath_only -from [get_cells mb_block_i/oscillator_bank_0/inst/ack_toggle_reg] -to [get_cells {audio/ack_sync_reg[0]}] 10.000
 set_max_delay -datapath_only -from [get_cells audio/req_toggle_reg] -to [get_cells {mb_block_i/oscillator_bank_0/inst/req_sync_reg[0]}] 10.000
+
+# microSD socket, SPI mode (pins from Real Digital Urbana master XDC V2I1)
+set_property -dict {PACKAGE_PIN P18 IOSTANDARD LVCMOS33} [get_ports SD_CLK]
+set_property -dict {PACKAGE_PIN P17 IOSTANDARD LVCMOS33} [get_ports SD_CMD]
+set_property -dict {PACKAGE_PIN M16 IOSTANDARD LVCMOS33 PULLUP true} [get_ports SD_DQ0]
+set_property -dict {PACKAGE_PIN N18 IOSTANDARD LVCMOS33} [get_ports SD_DQ3]
