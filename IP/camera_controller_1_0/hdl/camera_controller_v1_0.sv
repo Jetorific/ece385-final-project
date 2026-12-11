@@ -22,6 +22,11 @@ module camera_controller_v1_0 #(
     
     output logic [23:0] disp_rgb,
 
+    // Audio visualizer: the oscillator bank's output sample and its new-sample toggle.
+    // Both come from the oscillator bank, which runs on the same clock as clk.
+    input  logic [31:0] audio_sample,       // oscillator_bank_0/audio_hold
+    input  logic        audio_ack_toggle,   // oscillator_bank_0/ack_toggle, flips once per sample
+
     // User ports ends
     // Do not modify the ports beyond this line
 
@@ -238,9 +243,10 @@ module camera_controller_v1_0 #(
         if (vs_f) begin
             x <= '0; y <= '0; phase <= 1'b0;
         end else begin
-            if (line_start && y == '0)
+            if (line_start && y == '0) begin
                 frame_count <= frame_count + 1'b1;
                 flash_screen_frames <= flash_screen_frames - 1'b1;
+            end
             if (line_end) begin
                 if (y < 10'd1000) y <= y + 1'b1;
                 x     <= '0;
@@ -281,6 +287,122 @@ module camera_controller_v1_0 #(
         end
     end
     
+    // ---- Audio visualizer ----
+    // Once per video frame, wait for a rising zero crossing (like a scope trigger, so the trace stands
+    // still), then record VIS_WIDTH samples as screen rows. With silence there is no crossing, so the
+    // capture starts after VIS_TRIG_TIMEOUT samples and draws a flat line at the center row.
+    // Two buffers: capture fills one while the display shows the other, swapped during vertical blank.
+    localparam int VIS_WIDTH        = 640;
+    localparam int VIS_CENTER       = 240;
+    localparam int VIS_HALF_HEIGHT  = 239;  // Trace is clamped to rows 1..479
+    localparam int VIS_SHIFT        = 21;   // sample >>> VIS_SHIFT = rows from center. One full-scale voice (+/-2^27) is +/-64 rows
+    localparam int VIS_DECIM        = 1;    // Keep every Nth sample. 640 samples at 96 kHz = 6.7 ms on screen per N
+    localparam int VIS_TRIG_TIMEOUT = 768;  // Samples to wait for a zero crossing (8 ms) before capturing anyway
+    // A capture takes up to VIS_TRIG_TIMEOUT + VIS_WIDTH*VIS_DECIM samples. Over one frame (~1600 samples)
+    // it still works, the trace just updates every other frame.
+
+    function automatic logic [8:0] audio_to_row(input logic signed [31:0] s);
+        logic signed [31:0] v;
+        v = s >>> VIS_SHIFT;
+        if (v > VIS_HALF_HEIGHT)       v = VIS_HALF_HEIGHT;
+        else if (v < -VIS_HALF_HEIGHT) v = -VIS_HALF_HEIGHT;
+        return 9'(VIS_CENTER - v);      // Positive samples go up the screen
+    endfunction
+
+    // Display-side signals (disp_pixel_clk domain), declared first because the capture side reads vis_frame_tgl
+    (* ASYNC_REG = "TRUE" *) logic [1:0] vis_ready_sync = '0;
+    logic       vis_disp_buf = 1'b0;    // Buffer being shown this frame
+    logic       vis_frame_tgl = 1'b0;   // Flips at the start of each vertical blank
+    logic [8:0] vis_rd_row;             // Trace row for column disp_drawX_d (1 cycle read latency)
+    logic       is_audio_point;
+
+    // Two 1024-entry buffers so the address is just {buffer, x}: 2048 x 9 bits fits one 18Kb BRAM
+    (* ram_style = "block" *) logic [8:0] vis_buf [0:2047];
+    initial for (int i = 0; i < 2048; i++) vis_buf[i] = 9'(VIS_CENTER);   // Flat line before the first capture
+
+    // Capture side (clk domain)
+    typedef enum logic [1:0] {VIS_IDLE, VIS_ARM, VIS_CAPTURE} vis_state_t;
+    vis_state_t         vis_state = VIS_IDLE;
+    logic               vis_ack_q = 1'b0;
+    logic               vis_strobe;                 // New sample this cycle
+    logic signed [31:0] vis_prev = '0;              // Previous sample, for zero-crossing detection
+    logic [9:0]         vis_x = '0;
+    logic [9:0]         vis_wait = '0;
+    logic [$clog2(VIS_DECIM+1)-1:0] vis_decim = '0;
+    logic               vis_wbuf = 1'b0;            // Buffer being written
+    logic               vis_ready = 1'b0;           // Last completed buffer, shown from the next frame
+    logic               vis_we = 1'b0;
+    logic [10:0]        vis_waddr;
+    logic [8:0]         vis_wdata;
+    (* ASYNC_REG = "TRUE" *) logic [2:0] vis_frame_sync = '0;
+    logic               vis_frame_tick;
+
+    // ack_toggle is a register in the same clock domain, so one register is enough to see it flip
+    assign vis_strobe     = audio_ack_toggle ^ vis_ack_q;
+    assign vis_frame_tick = vis_frame_sync[2] ^ vis_frame_sync[1];
+
+    always_ff @(posedge clk) begin
+        vis_ack_q      <= audio_ack_toggle;
+        vis_frame_sync <= {vis_frame_sync[1:0], vis_frame_tgl};
+        vis_we         <= 1'b0;
+        if (vis_strobe) vis_prev <= audio_sample;
+
+        unique case (vis_state)
+            VIS_IDLE: begin
+                if (vis_frame_tick) begin
+                    vis_state <= VIS_ARM;
+                    vis_wait  <= '0;
+                end
+            end
+
+            VIS_ARM: begin
+                if (vis_strobe) begin
+                    if ((vis_prev < 0 && $signed(audio_sample) >= 0) || vis_wait == 10'(VIS_TRIG_TIMEOUT - 1)) begin
+                        vis_state <= VIS_CAPTURE;
+                        vis_x     <= '0;
+                        vis_decim <= '0;
+                    end else begin
+                        vis_wait <= vis_wait + 1'b1;
+                    end
+                end
+            end
+
+            VIS_CAPTURE: begin
+                if (vis_strobe) begin
+                    vis_decim <= (vis_decim == VIS_DECIM - 1) ? '0 : vis_decim + 1'b1;
+                    if (vis_decim == '0) begin
+                        vis_we    <= 1'b1;
+                        vis_waddr <= {vis_wbuf, vis_x};
+                        vis_wdata <= audio_to_row(audio_sample);
+                        if (vis_x == 10'(VIS_WIDTH - 1)) begin
+                            vis_ready <= vis_wbuf;      // Display picks this buffer up at the next vertical blank
+                            vis_wbuf  <= ~vis_wbuf;
+                            vis_state <= VIS_IDLE;      // Wait for the next frame before capturing again
+                        end else begin
+                            vis_x <= vis_x + 1'b1;
+                        end
+                    end
+                end
+            end
+
+            default: vis_state <= VIS_IDLE;
+        endcase
+    end
+
+    always_ff @(posedge clk) begin
+        if (vis_we) vis_buf[vis_waddr] <= vis_wdata;
+    end
+
+    // Display side (disp_pixel_clk domain)
+    always_ff @(posedge disp_pixel_clk) begin
+        vis_ready_sync <= {vis_ready_sync[0], vis_ready};
+        if (disp_drawX == 10'd0 && disp_drawY == 10'd480) begin    // First pixel of vertical blank
+            vis_disp_buf  <= vis_ready_sync[1];
+            vis_frame_tgl <= ~vis_frame_tgl;
+        end
+        vis_rd_row <= vis_buf[{vis_disp_buf, disp_drawX}];
+    end
+
     // Read camera data from BRAM
     logic in_range, in_range_d;
     logic [9:0] disp_drawX_d;
@@ -332,15 +454,17 @@ module camera_controller_v1_0 #(
             fb_addrb = 18'b0;
         
         is_waveform_point = (disp_drawY_d >= {1'b0, wd_lo}) && (disp_drawY_d <= {1'b0, wd_hi});
-        
+        // One point per column, not filled between columns, so it reads differently from the drawn waveform
+        is_audio_point    = (disp_drawY_d == {1'b0, vis_rd_row});
+
         if (in_range_d) begin
             if (flash_screen) begin
                 disp_rgb = 24'hFFFFFF;
-            end if (dbg_draw_pixel) begin
+            end else if (dbg_draw_pixel) begin
                 disp_rgb = 24'hF274D9;
             end else if (is_waveform_point) begin
                 disp_rgb = wave_color;
-            end else if (disp_drawY == 10'd240 && level_guide) begin
+            end else if (is_audio_point && level_guide) begin  // Audio trace replaces the old center line, behind everything but the camera image
                 disp_rgb = 24'hEBDB34;
             end else begin
                 disp_rgb = {3{fb_rd_data[7:0]}};
