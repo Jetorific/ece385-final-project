@@ -216,3 +216,12 @@ set_property -dict {PACKAGE_PIN P18 IOSTANDARD LVCMOS33} [get_ports SD_CLK]
 set_property -dict {PACKAGE_PIN P17 IOSTANDARD LVCMOS33} [get_ports SD_CMD]
 set_property -dict {PACKAGE_PIN M16 IOSTANDARD LVCMOS33 PULLUP true} [get_ports SD_DQ0]
 set_property -dict {PACKAGE_PIN N18 IOSTANDARD LVCMOS33} [get_ports SD_DQ3]
+
+# HDMI audio (hdl-util/hdmi): the oscillator bank -> hdmi_audio_feed crossing uses the same
+# ack_toggle handshake as the I2S DAC path above, so it is constrained the same way.
+set_max_delay -datapath_only -from [get_cells {mb_block_i/oscillator_bank_0/inst/audio_hold_reg[*]}] -to [get_cells {hdmi_audio/sample_q_reg[*]}] 20.000
+set_max_delay -datapath_only -from [get_cells mb_block_i/oscillator_bank_0/inst/ack_toggle_reg] -to [get_cells {hdmi_audio/ack_sync_reg[0]}] 10.000
+# 48 kHz audio sample clock made in fabric (on the net: synthesis merges its register with another). The HDMI core synchronizes everything it gets from
+# this clock into the pixel clock domain, and the word it samples is stable for ~10 us either side.
+create_clock -name hdmi_clk_audio -period 20820.000 [get_nets hdmi_clk_audio]
+set_clock_groups -asynchronous -group [get_clocks hdmi_clk_audio]

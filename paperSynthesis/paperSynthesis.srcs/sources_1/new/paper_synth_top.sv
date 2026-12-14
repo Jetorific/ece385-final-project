@@ -89,7 +89,6 @@ module paper_synth_top(
     logic [31:0] ch0, ch1;
     logic sample_en;
 
-    logic hsync, vsync, vde;
     logic [23:0] rgb;
     logic [23:0] cam_rgb;
     logic reset_ah;
@@ -261,43 +260,71 @@ module paper_synth_top(
         .req_toggle(req_toggle)
     );
     
-    //VGA Sync signal generator
-    vga_controller vga (
-        .pixel_clk(clk_25MHz),
-        .reset(reset_ah),
-        .hs(hsync),
-        .vs(vsync),
-        .active_nblank(vde),
-        .drawX(drawX),
-        .drawY(drawY)
-    );    
+    // ---- HDMI video + audio (hdl-util/hdmi, IP/hdl_util_hdmi) ----
+    // The HDMI core generates the 640x480 timing itself (CEA-861 VIC 1, 800x525 frame) and
+    // gives back the current pixel position, which drives drawX/drawY like vga_controller did.
+    // Audio: the synth mix (audio_hold) at 48 kHz, 24-bit, same sound on both channels.
 
-    //Real Digital VGA to HDMI converter
-    hdmi_tx_0 vga_to_hdmi (
-        //Clocking and Reset
-        .pix_clk(clk_25MHz),
-        .pix_clkx5(clk_125MHz),
-        .pix_clk_locked(locked),
-        .rst(reset_ah),
-        //Color and Sync Signals
-        .red(rgb[23:16]),
-        .green(rgb[15:8]),
-        .blue(rgb[7:0]),
-        .hsync(hsync),
-        .vsync(vsync),
-        .vde(vde),
-        
-        //aux Data (unused)
-        .aux0_din(4'b0),
-        .aux1_din(4'b0),
-        .aux2_din(4'b0),
-        .ade(1'b0),
-        
-        //Differential outputs
-        .TMDS_CLK_P(hdmi_tmds_clk_p),          
-        .TMDS_CLK_N(hdmi_tmds_clk_n),          
-        .TMDS_DATA_P(hdmi_tmds_data_p),         
-        .TMDS_DATA_N(hdmi_tmds_data_n)          
+    // Reset for the pixel-clock domain: asserted while the clock wizard is unlocked
+    logic hdmi_reset;
+    xpm_cdc_async_rst #(
+        .DEST_SYNC_FF(4),
+        .RST_ACTIVE_HIGH(1)
+    ) hdmi_reset_sync (
+        .src_arst  (reset_ah | ~locked),
+        .dest_clk  (clk_25MHz),
+        .dest_arst (hdmi_reset)
     );
-    
+
+    logic hdmi_clk_audio;
+    logic signed [23:0] hdmi_audio_word;
+
+    hdmi_audio_feed hdmi_audio (
+        .bck        (clk_12MHz),
+        .reset      (sys_reset_ah),
+        .sample     (audio_hold),
+        .ack_toggle (ack_toggle),
+        .clk_audio  (hdmi_clk_audio),
+        .word       (hdmi_audio_word)
+    );
+
+    logic [2:0] tmds;
+    logic tmds_clock;
+    logic [9:0] cx, cy;
+
+    hdmi #(
+        .VIDEO_ID_CODE(1),
+        .VIDEO_REFRESH_RATE(60.0),
+        .AUDIO_RATE(48000),
+        .AUDIO_BIT_WIDTH(24),
+        .VENDOR_NAME({"UIUC", 32'd0}),
+        .PRODUCT_DESCRIPTION({"Paper Synth", 40'd0})
+    ) hdmi_out (
+        .clk_pixel_x5     (clk_125MHz),
+        .clk_pixel        (clk_25MHz),
+        .clk_audio        (hdmi_clk_audio),
+        .reset            (hdmi_reset),
+        .rgb              (rgb),
+        .audio_sample_word('{hdmi_audio_word, hdmi_audio_word}),
+        .tmds             (tmds),
+        .tmds_clock       (tmds_clock),
+        .cx               (cx),
+        .cy               (cy),
+        .frame_width      (),
+        .frame_height     (),
+        .screen_width     (),
+        .screen_height    ()
+    );
+
+    assign drawX = cx;
+    assign drawY = cy;
+
+    OBUFDS obufds_tmds_clk (.I(tmds_clock), .O(hdmi_tmds_clk_p), .OB(hdmi_tmds_clk_n));
+    genvar tmds_i;
+    generate
+        for (tmds_i = 0; tmds_i < 3; tmds_i++) begin : gen_tmds_obufds
+            OBUFDS obufds_tmds_data (.I(tmds[tmds_i]), .O(hdmi_tmds_data_p[tmds_i]), .OB(hdmi_tmds_data_n[tmds_i]));
+        end
+    endgenerate
+
 endmodule
