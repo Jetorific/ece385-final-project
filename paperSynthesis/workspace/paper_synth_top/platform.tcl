@@ -99,3 +99,35 @@ platform config -updatehw {X:/Xilinx/VivadoProjects/final-project/paperSynthesis
 platform clean
 platform clean
 platform generate
+platform create -name {paper_synth_top}\
+-hw {C:\Users\bauer\Documents\VivadoProjects\ece385-final-project\paperSynthesis\paper_synth_top.xsa}\
+-out {C:/Users/bauer/Documents/VivadoProjects/ece385-final-project/paperSynthesis/workspace}
+
+platform write
+domain create -name {standalone_microblaze_0} -display-name {standalone_microblaze_0} -os {standalone} -proc {microblaze_0} -runtime {cpp} -arch {32-bit} -support-app {hello_world}
+platform generate -domains 
+platform active {paper_synth_top}
+platform generate -quick
+platform clean
+platform config -updatehw {C:/Users/bauer/Documents/VivadoProjects/ece385-final-project/paperSynthesis/paper_synth_top.xsa}
+platform clean
+platform generate
+platform config -updatehw {C:/Users/bauer/Documents/VivadoProjects/ece385-final-project/paperSynthesis/paper_synth_top.xsa}
+platform clean
+platform generate
+platform active {paper_synth_top}
+platform config -updatehw {C:/Users/bauer/Documents/VivadoProjects/ece385-final-project/paperSynthesis/paper_synth_top.xsa}
+platform clean
+platform clean
+platform clean
+platform generate
+platform config -updatehw {C:/Users/bauer/Documents/VivadoProjects/ece385-final-project/paperSynthesis/paper_synth_top.xsa}
+platform clean
+platform generate
+platform config -updatehw {C:/Users/bauer/Documents/VivadoProjects/ece385-final-project/paperSynthesis/paper_synth_top.xsa}
+platform clean
+platform generate
+platform config -updatehw {C:/Users/bauer/Documents/VivadoProjects/ece385-final-project/paperSynthesis/paper_synth_top.xsa}
+platform generate -domains 
+platform clean
+platform generate

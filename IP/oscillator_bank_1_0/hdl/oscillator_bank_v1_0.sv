@@ -63,6 +63,7 @@
     logic reset;
     
     logic [31:0] midi_data;
+    logic [31:0] vol_data;
     logic midi_valid; // High for one clock cycle when new valid midi_data is first valid
 
     // User wavetable BRAM write port (driven by AXI)
@@ -79,6 +80,7 @@
     ) oscillator_bank_v1_0_S00_AXI_inst (
         .midi_valid(midi_valid),
         .midi_data(midi_data),
+        .vol_data(vol_data),
         .bram_addr(bram_addr),
         .bram_data_out(bram_data),
         .bram_strb(bram_strb),
@@ -445,7 +447,7 @@
     
     
     localparam int MIX_SHIFT = NUM_OSC_LOG2; // log2(NUM_OSCILLATORS) growth bits so the sum can't overflow
-    localparam int LOWER_CEIL_BY = 1;
+    localparam int LOWER_CEIL_BY = 4;
     localparam int MIX_WIDTH = 32 + MIX_SHIFT + 2;   // 32 full-scale voices at 2^32 each need 39 bits
     // Mix is clipped to +/-2^CLIP_MSB. Wide signed constants, since 2^CLIP_MSB doesn't fit in a 32-bit int.
     localparam int CLIP_MSB = MIX_WIDTH - 1 - LOWER_CEIL_BY;
@@ -605,7 +607,7 @@
             idx_q4 <= idx_q3;
             // Stage 5: accumulate; the clip runs one cycle later, off the accumulator path
             if (idx_q4 == 0) begin
-                mix_raw         <= mix_accumulator;
+                mix_raw         <= mix_accumulator[MIX_WIDTH -: 25] * $signed({1'b0, vol_data[15:0]});
                 mix_accumulator <= MIX_WIDTH'(env_prod_q4 >>> 7);
             end else begin
                 mix_accumulator <= mix_accumulator + MIX_WIDTH'(env_prod_q4 >>> 7);

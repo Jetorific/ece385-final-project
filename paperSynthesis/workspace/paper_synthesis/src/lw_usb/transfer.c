@@ -151,7 +151,7 @@ BYTE XferCtrlND( BYTE addr, BYTE ep, WORD nbytes, BYTE* dataptr, BOOL direction 
 /* return codes 0x00-0x0f are HRSLT( 0x00 being success ), 0xff means timeout                       */
 BYTE XferDispatchPkt( BYTE token, BYTE ep )
 {
- DWORD timeout = (XTmrCtr_GetValue(&Usb_timer, 0)/TICKS_PER_MILLIS) + USB_XFER_TIMEOUT;
+ DWORD start = XTmrCtr_GetValue(&Usb_timer, 0);   // elapsed time is (now - start): correct across the counter wrapping
  BYTE tmpdata;
  BYTE rcode;
  char retry_count = 0;
@@ -160,7 +160,7 @@ BYTE XferDispatchPkt( BYTE token, BYTE ep )
     while( 1 ) {
         MAXreg_wr( rHXFR, ( token| ep ));            //launch the transfer
         rcode = 0xff;
-        while( (XTmrCtr_GetValue(&Usb_timer, 0)/TICKS_PER_MILLIS) < timeout ) {
+        while( (XTmrCtr_GetValue(&Usb_timer, 0) - start)/TICKS_PER_MILLIS < USB_XFER_TIMEOUT ) {
             tmpdata = MAXreg_rd( rHIRQ );
             if( tmpdata & bmHXFRDNIRQ ) {
                 MAXreg_wr( rHIRQ, bmHXFRDNIRQ );    //clear the interrupt
@@ -367,11 +367,11 @@ void USB_Task( void )
         case( USB_STATE_ATTACHED ):                     //prepare for enumeration
             switch( usb_task_state ) {
                 case( USB_STATE_ATTACHED ):
-                    usb_delay = (XTmrCtr_GetValue(&Usb_timer, 0)/TICKS_PER_MILLIS) + 200;           //initial settle 200ms
+                    usb_delay = XTmrCtr_GetValue(&Usb_timer, 0);           //start of initial settle 200ms
                 	usb_task_state = USB_ATTACHED_SUBSTATE_SETTLE;
                     break;//case( USB_STATE_ATTACHED )
                 case( USB_ATTACHED_SUBSTATE_SETTLE ):   //waiting for settle timer to expire
-                    if( (XTmrCtr_GetValue(&Usb_timer, 0)/TICKS_PER_MILLIS) > usb_delay ) {
+                    if( (XTmrCtr_GetValue(&Usb_timer, 0) - usb_delay)/TICKS_PER_MILLIS > 200 ) {
                         usb_task_state = USB_ATTACHED_SUBSTATE_RESET_DEVICE;
                     }
                     break;//case( USB_ATTACHED_SUBSTATE_SETTLE )

@@ -288,6 +288,9 @@ void MAX3421E_init(void) {
 	if (Status != XST_SUCCESS) {
 			xil_printf ("Timer instantiation failed\r\n");
 	}
+	// Auto-reload so the counter wraps and keeps counting. Without it the AXI timer stops when it
+	// rolls over, about 43 s after start, and every USB timeout after that waits forever.
+	XTmrCtr_SetOptions(&Usb_timer, 0, XTC_AUTO_RELOAD_OPTION);
 	XTmrCtr_Start(&Usb_timer, 0);
 
 	xil_printf ("The following should be about 1 second ticks. If they are not, check your timer \r\n");

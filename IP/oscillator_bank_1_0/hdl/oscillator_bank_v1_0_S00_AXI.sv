@@ -17,6 +17,7 @@ module oscillator_bank_v1_0_S00_AXI #(
 
     
     output logic [31:0] midi_data,
+    output logic [31:0] vol_data,
     output logic midi_valid,
 
     // ADSR parameter registers, 8 each, indexed by sw[15:13]:
@@ -228,7 +229,8 @@ module oscillator_bank_v1_0_S00_AXI #(
 
     // User logic begins
     assign midi_data = slv_reg[0];
-
+    assign vol_data = slv_reg[1];
+    
     always_comb begin
         for (int i = 0; i < 8; i++) begin
             attack_steps[i]   = slv_reg[8+i];

@@ -28,11 +28,7 @@
       "gpio_usb_int": "",
       "axi_uartlite_0": "",
       "spi_usb": "",
-      "timer_usb_axi": "",
       "axi_iic_0": "",
-      "oscillator_bank_0": "",
-      "blk_mem_gen_0": "",
-      "axi_bram_ctrl_0": "",
       "gpio_midi": "",
       "microblaze_0_axi_periph": {
         "xbar": "",
@@ -51,7 +47,11 @@
           "auto_pc": ""
         }
       },
-      "camera_controller_0": ""
+      "axi_bram_ctrl_0": "",
+      "timer_usb_axi": "",
+      "blk_mem_gen_0": "",
+      "camera_controller_0": "",
+      "oscillator_bank_0": ""
     },
     "interface_ports": {
       "gpio_usb_rst": {
@@ -674,65 +674,11 @@
           }
         }
       },
-      "timer_usb_axi": {
-        "vlnv": "xilinx.com:ip:axi_timer:2.0",
-        "xci_name": "mb_block_axi_timer_0_0",
-        "xci_path": "ip\\mb_block_axi_timer_0_0\\mb_block_axi_timer_0_0.xci",
-        "inst_hier_path": "timer_usb_axi",
-        "parameters": {
-          "enable_timer2": {
-            "value": "1"
-          }
-        }
-      },
       "axi_iic_0": {
         "vlnv": "xilinx.com:ip:axi_iic:2.1",
         "xci_name": "mb_block_axi_iic_0_0",
         "xci_path": "ip\\mb_block_axi_iic_0_0\\mb_block_axi_iic_0_0.xci",
         "inst_hier_path": "axi_iic_0"
-      },
-      "oscillator_bank_0": {
-        "vlnv": "xilinx.com:user:oscillator_bank:1.0",
-        "xci_name": "mb_block_oscillator_bank_0_0",
-        "xci_path": "ip\\mb_block_oscillator_bank_0_0\\mb_block_oscillator_bank_0_0.xci",
-        "inst_hier_path": "oscillator_bank_0",
-        "parameters": {
-          "NUM_OSCILLATORS": {
-            "value": "32"
-          }
-        }
-      },
-      "blk_mem_gen_0": {
-        "vlnv": "xilinx.com:ip:blk_mem_gen:8.4",
-        "xci_name": "mb_block_blk_mem_gen_0_0",
-        "xci_path": "ip\\mb_block_blk_mem_gen_0_0\\mb_block_blk_mem_gen_0_0.xci",
-        "inst_hier_path": "blk_mem_gen_0",
-        "parameters": {
-          "Memory_Type": {
-            "value": "True_Dual_Port_RAM"
-          }
-        }
-      },
-      "axi_bram_ctrl_0": {
-        "vlnv": "xilinx.com:ip:axi_bram_ctrl:4.1",
-        "xci_name": "mb_block_axi_bram_ctrl_0_0",
-        "xci_path": "ip\\mb_block_axi_bram_ctrl_0_0\\mb_block_axi_bram_ctrl_0_0.xci",
-        "inst_hier_path": "axi_bram_ctrl_0",
-        "parameters": {
-          "SINGLE_PORT_BRAM": {
-            "value": "1"
-          }
-        },
-        "hdl_attributes": {
-          "BMM_INFO_ADDRESS_SPACE": {
-            "value": "byte  0xC0000000 32 > mb_block blk_mem_gen_0",
-            "value_src": "default"
-          },
-          "KEEP_HIERARCHY": {
-            "value": "yes",
-            "value_src": "default"
-          }
-        }
       },
       "gpio_midi": {
         "vlnv": "xilinx.com:ip:axi_gpio:2.0",
@@ -2006,11 +1952,80 @@
           }
         }
       },
+      "axi_bram_ctrl_0": {
+        "vlnv": "xilinx.com:ip:axi_bram_ctrl:4.1",
+        "xci_name": "mb_block_axi_bram_ctrl_0_0",
+        "xci_path": "ip\\mb_block_axi_bram_ctrl_0_0\\mb_block_axi_bram_ctrl_0_0.xci",
+        "inst_hier_path": "axi_bram_ctrl_0",
+        "parameters": {
+          "SINGLE_PORT_BRAM": {
+            "value": "1"
+          }
+        },
+        "hdl_attributes": {
+          "BMM_INFO_ADDRESS_SPACE": {
+            "value": "byte  0xC0000000 32 > mb_block blk_mem_gen_0",
+            "value_src": "default"
+          },
+          "KEEP_HIERARCHY": {
+            "value": "yes",
+            "value_src": "default"
+          }
+        }
+      },
+      "timer_usb_axi": {
+        "vlnv": "xilinx.com:ip:axi_timer:2.0",
+        "xci_name": "mb_block_axi_timer_0_0",
+        "xci_path": "ip\\mb_block_axi_timer_0_0\\mb_block_axi_timer_0_0.xci",
+        "inst_hier_path": "timer_usb_axi",
+        "parameters": {
+          "enable_timer2": {
+            "value": "1"
+          }
+        }
+      },
+      "blk_mem_gen_0": {
+        "vlnv": "xilinx.com:ip:blk_mem_gen:8.4",
+        "xci_name": "mb_block_blk_mem_gen_0_0",
+        "xci_path": "ip\\mb_block_blk_mem_gen_0_0\\mb_block_blk_mem_gen_0_0.xci",
+        "inst_hier_path": "blk_mem_gen_0",
+        "parameters": {
+          "Enable_B": {
+            "value": "Use_ENB_Pin"
+          },
+          "Memory_Type": {
+            "value": "True_Dual_Port_RAM"
+          },
+          "Port_B_Clock": {
+            "value": "100"
+          },
+          "Port_B_Enable_Rate": {
+            "value": "100"
+          },
+          "Port_B_Write_Rate": {
+            "value": "50"
+          },
+          "Use_RSTB_Pin": {
+            "value": "true"
+          }
+        }
+      },
       "camera_controller_0": {
         "vlnv": "xilinx.com:user:camera_controller:1.0",
         "xci_name": "mb_block_camera_controller_0_0",
         "xci_path": "ip\\mb_block_camera_controller_0_0\\mb_block_camera_controller_0_0.xci",
         "inst_hier_path": "camera_controller_0"
+      },
+      "oscillator_bank_0": {
+        "vlnv": "xilinx.com:user:oscillator_bank:1.0",
+        "xci_name": "mb_block_oscillator_bank_0_0",
+        "xci_path": "ip\\mb_block_oscillator_bank_0_0\\mb_block_oscillator_bank_0_0.xci",
+        "inst_hier_path": "oscillator_bank_0",
+        "parameters": {
+          "NUM_OSCILLATORS": {
+            "value": "32"
+          }
+        }
       }
     },
     "interface_nets": {
@@ -2270,11 +2285,8 @@
           "axi_uartlite_0/s_axi_aclk",
           "spi_usb/s_axi_aclk",
           "spi_usb/ext_spi_clk",
-          "timer_usb_axi/s_axi_aclk",
           "sys_clk_100",
           "axi_iic_0/s_axi_aclk",
-          "oscillator_bank_0/s00_axi_aclk",
-          "axi_bram_ctrl_0/s_axi_aclk",
           "gpio_midi/s_axi_aclk",
           "microblaze_0_axi_periph/ACLK",
           "microblaze_0_axi_periph/S00_ACLK",
@@ -2289,8 +2301,11 @@
           "microblaze_0_axi_periph/M08_ACLK",
           "microblaze_0_axi_periph/M09_ACLK",
           "microblaze_0_axi_periph/M10_ACLK",
+          "axi_bram_ctrl_0/s_axi_aclk",
+          "timer_usb_axi/s_axi_aclk",
           "camera_controller_0/clk",
-          "camera_controller_0/s00_axi_aclk"
+          "camera_controller_0/s00_axi_aclk",
+          "oscillator_bank_0/s00_axi_aclk"
         ]
       },
       "microblaze_0_intr": {
@@ -2346,11 +2361,8 @@
           "gpio_usb_int/s_axi_aresetn",
           "axi_uartlite_0/s_axi_aresetn",
           "spi_usb/s_axi_aresetn",
-          "timer_usb_axi/s_axi_aresetn",
           "sys_aresetn",
           "axi_iic_0/s_axi_aresetn",
-          "oscillator_bank_0/s00_axi_aresetn",
-          "axi_bram_ctrl_0/s_axi_aresetn",
           "gpio_midi/s_axi_aresetn",
           "microblaze_0_axi_periph/ARESETN",
           "microblaze_0_axi_periph/S00_ARESETN",
@@ -2365,7 +2377,10 @@
           "microblaze_0_axi_periph/M08_ARESETN",
           "microblaze_0_axi_periph/M09_ARESETN",
           "microblaze_0_axi_periph/M10_ARESETN",
-          "camera_controller_0/s00_axi_aresetn"
+          "axi_bram_ctrl_0/s_axi_aresetn",
+          "timer_usb_axi/s_axi_aresetn",
+          "camera_controller_0/s00_axi_aresetn",
+          "oscillator_bank_0/s00_axi_aresetn"
         ]
       },
       "spi_usb_io0_o": {
@@ -2505,9 +2520,9 @@
     },
     "elf_association": {
       "file": {
-        "name": "X:/Xilinx/VivadoProjects/final-project/paperSynthesis/workspace/paper_synthesis/Debug/paper_synthesis.elf",
+        "name": "C:/Users/bauer/Documents/VivadoProjects/ece385-final-project/paperSynthesis/workspace/paper_synthesis/Debug/paper_synthesis.elf",
         "type": "ELF",
-        "checksum": "3035928846",
+        "checksum": "3985725256",
         "IsVisible": "1",
         "ScopedToRef": "mb_block",
         "ScopedToCell": [
