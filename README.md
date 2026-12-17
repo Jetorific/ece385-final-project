@@ -51,6 +51,7 @@ This was our ECE 385 (Digital Systems Laboratory) final project at the Universit
 | Path | Contents |
 | --- | --- |
 | `finalReport.pdf` | Final project report |
+| `LICENSE` | MIT License for our original work |
 | `paperSynthesis/` | Vivado project (`paperSynthesis.xpr`); top level and I²S interface in `paperSynthesis.srcs/sources_1/new/` |
 | `paperSynthesis/workspace/paper_synthesis/src/` | MicroBlaze software (camera, waveform processing, envelopes, MIDI CC, song playback, USB MIDI) |
 | `IP/oscillator_bank_1_0/` | Oscillator bank custom AXI IP (voice allocation, synthesis and envelope pipelines) |
@@ -62,4 +63,28 @@ This was our ECE 385 (Digital Systems Laboratory) final project at the Universit
 
 ## Credits
 
-Lab 6/7 code from ECE 385, Zuofu Cheng's SD card loader, the RealDigital HDMI IP, OV7670 register definitions from Jonathan Corbet's Linux driver, C. A. Ryan's ADSR state machine, raczben's `xil_sprintf`, and Hermite interpolation from Matt Tytel's ADC21 talk. The report lists all sources and how we used AI.
+We built on the following code and resources. Each keeps its original authors' rights and license.
+
+**Course and third-party hardware**
+- **ECE 385 (UIUC) lab code:** Lab 6/7 `vga_controller`, `font_rom`, and `hex_driver` (`IP/design_source/`), and the Lab 7 text-mode controller, adapted into `debug_text.sv`.
+- **Zuofu Cheng's `sdcard_init.sv` and the XESS `SDCard.vhd` core** (`IP/sdcard_init/`), modified for SDHC cards and a 16 KB raw read.
+- **RealDigital HDMI transmitter IP** (`IP/RD_hdmi_ip2020/`).
+- **AMD/Xilinx IP:** MicroBlaze, AXI peripherals, Block Memory Generator, Clocking Wizard, and XPM CDC macros, generated in Vivado under AMD's license terms.
+
+**Third-party software**
+- **ECE 385 Lab 6 USB host library** (`lw_usb/`) for the MAX3421E. We added `MIDI.c`/`MIDI.h` for USB MIDI.
+- **OV7670 register definitions** in `OV7670.h`, from Jonathan Corbet's Linux V4L2 driver ([`ov7670.c`](https://codebrowser.dev/linux/linux/drivers/media/i2c/ov7670.c.html)). Copyright 2006 One Laptop Per Child Association, Inc., and 2006–07 Jonathan Corbet. Licensed under GPL-2.0-only.
+- **`xil_sprintf.c`** by [raczben](https://gist.github.com/raczben/a8b5410440b601ce6e7d64fd96b2d79d), adapted from Xilinx's `xil_printf()`.
+
+**Algorithms and references**
+- **ADSR envelope state machine** based on C. A. Ryan's [SystemVerilog Study Notes: ADSR Envelope Generator for Sound Synthesis](https://community.element14.com/technologies/fpga-group/b/blog/posts/systemverilog-study-notes-adsr-envelope-generator-for-sound-synthesis) (element14 Community).
+- **Hermite interpolation** for waveform resampling, adapted from [Matt Tytel's ADC21 talk](https://youtu.be/qlinVx60778?t=1665).
+- **MIDI specification:** [midimusic.github.io/tech/midispec.html](https://midimusic.github.io/tech/midispec.html) and Microchip's [Introduction to USB 2.0](https://mu.microchip.com/introduction-to-usb-20).
+
+We used AI (Claude) for parts of the code, for checking our work, and for the report's simulations; see the AI Usage section of [finalReport.pdf](finalReport.pdf).
+
+## License
+
+Our original work in this repository is released under the [MIT License](LICENSE).
+
+The third-party code and IP listed under [Credits](#credits) are **not** covered by the MIT License and remain under their own terms. In particular, the OV7670 register definitions in `OV7670.h` are GPL-2.0-only, so a MicroBlaze software build that includes them is subject to GPL-2.0.
