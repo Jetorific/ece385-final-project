@@ -153,6 +153,7 @@ module oscillator_bank_v1_0_S00_AXI #(
                 slv_reg[24+i] <= 32'h8000_0000;
                 slv_reg[32+i] <= 32'hFFFF_FFFF;
             end
+            slv_reg[1] <= 32'h0000_8000;   // Master volume 1.0 (Q1.15)
         end else if (slv_reg_wren && wr_is_reg) begin
             // Writing to MIDI, use as midi toggle, set midi_valid high for one clock
             if (wr_idx == 0) begin

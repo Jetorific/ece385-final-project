@@ -383,6 +383,7 @@ void set_threshold(u8 threshold) {
     Xil_Out32(CAM_BASE + CAM_THRESHOLD, threshold);
 }
 
+
 // Sets the overlay register in the camera controller IP.
 void set_overlay(u8 overlay) {
     Xil_Out32(CAM_BASE + CAM_OVERLAY, overlay);

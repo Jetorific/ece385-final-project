@@ -448,7 +448,7 @@
     
     localparam int MIX_SHIFT = NUM_OSC_LOG2; // log2(NUM_OSCILLATORS) growth bits so the sum can't overflow
     localparam int LOWER_CEIL_BY = 4;
-    localparam int MIX_WIDTH = 32 + MIX_SHIFT + 2;   // 32 full-scale voices at 2^32 each need 39 bits
+    localparam int MIX_WIDTH = 32 + MIX_SHIFT + 2;   // 32 voices of up to +/-2^32 each need 38 bits; 1 spare
     // Mix is clipped to +/-2^CLIP_MSB. Wide signed constants, since 2^CLIP_MSB doesn't fit in a 32-bit int.
     localparam int CLIP_MSB = MIX_WIDTH - 1 - LOWER_CEIL_BY;
     localparam logic signed [MIX_WIDTH-1:0] UPPER_CEIL =  (MIX_WIDTH'(1) <<< CLIP_MSB) - 1;
@@ -585,7 +585,7 @@
     logic signed [31:0] scaled_q3;
     logic [15:0]        env_q3;
     logic signed [40:0] env_prod_q4;
-    logic signed [MIX_WIDTH-1:0] mix_raw;
+    logic signed [MIX_WIDTH+1:0] mix_raw;   // 24-bit mix x 17-bit volume = 41 bits; the clip brings it back to MIX_WIDTH
 
     always_ff @(posedge Clk) begin
         if (reset) begin
@@ -607,7 +607,9 @@
             idx_q4 <= idx_q3;
             // Stage 5: accumulate; the clip runs one cycle later, off the accumulator path
             if (idx_q4 == 0) begin
-                mix_raw         <= mix_accumulator[MIX_WIDTH -: 25] * $signed({1'b0, vol_data[15:0]});
+                // Master volume, Q1.15: 0x8000 = 1.0, 0xFFFF = ~2.0. Top 24 bits of the mix x volume / 2^15 keeps
+                // the mix's scale. $signed: a part-select is unsigned, which would make the multiply unsigned.
+                mix_raw         <= $signed(mix_accumulator[MIX_WIDTH-1 -: 24]) * $signed({1'b0, vol_data[15:0]});
                 mix_accumulator <= MIX_WIDTH'(env_prod_q4 >>> 7);
             end else begin
                 mix_accumulator <= mix_accumulator + MIX_WIDTH'(env_prod_q4 >>> 7);
@@ -618,14 +620,14 @@
             else if (mix_raw < LOWER_CEIL)
                 mix_sum <= LOWER_CEIL;
             else
-                mix_sum <= mix_raw;
+                mix_sum <= MIX_WIDTH'(mix_raw);   // In range here, so dropping the top bits loses nothing
 
             osc_switcher <= (osc_switcher == NUM_OSCILLATORS-1) ? '0 : osc_switcher + 1'b1;
         end
     end
 
     // One full-scale voice (+/-2^32 in the mix) comes out at +/-2^(32-MIX_SHIFT), e.g. 1/16 of full scale with 32 voices.
-    // The clip at +/-2^CLIP_MSB caps the output at +/-2^(31-LOWER_CEIL_BY).
+    // The clip at +/-2^CLIP_MSB caps the output at +/-2^(CLIP_MSB-MIX_SHIFT) = +/-2^(33-LOWER_CEIL_BY).
     assign audio_sig = mix_sum[MIX_WIDTH-1-2:MIX_SHIFT];
 
 

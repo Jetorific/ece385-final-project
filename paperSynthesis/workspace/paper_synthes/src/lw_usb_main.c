@@ -20,6 +20,7 @@
 #include "envelope.h"
 #include "player.h"
 #include <xtmrctr.h>
+#include "volume.h"
 
 extern XTmrCtr Usb_timer;	// Free-running 100 MHz counter started by MAX3421E_init()
 
@@ -251,13 +252,20 @@ static int inject_channel = 1;
 static u8 injected_channel = 0;
 static u8 last_channel = 0;
 
+void set_volume(u8 volume) {
+	Xil_Out32(OSC_BASE + OSC_VOLUME, (u32)volume_from_midi(volume));
+}
+
 void updateCCParameters(int control_idx) {
 	u8 value = midiCCBank[control_idx].value;
 	switch (control_idx) {
 		case 0:
 			debug_messagef("Set threshold to %02x\r\n", value);
 			set_threshold(value);
+			break;
 		case 1:
+			debug_messagef("Set volume to %02x\r\n", value);
+			set_volume(value);
 			break;
 		case 17:
 			if (!value) break;
@@ -328,7 +336,7 @@ void updateCCParameters(int control_idx) {
 			if (!value) {sustain_notes = 0; break;}
 			sustain_notes = 1;
 			break;
-		case 22:
+		case 21:
 			if (!value) {break;}
 			if (++injected_channel > 7) {injected_channel = 0;}
 			if (inject_channel) {
@@ -336,7 +344,7 @@ void updateCCParameters(int control_idx) {
 				if (injected_channel > 3) {set_channel(injected_channel - 4);}
 			}
 			break;
-		case 30:
+		case 29:
 			if (!value) {break;}
 			if (injected_channel-- == 0) {injected_channel = 7;}
 			if (inject_channel) {
@@ -344,7 +352,7 @@ void updateCCParameters(int control_idx) {
 				if (injected_channel > 3) {set_channel(injected_channel - 4);}
 			}
 			break;
-		case 21:
+		case 22:
 			if (!value) {break;}
 			if (inject_channel) {
 				if (++envelopeSelections[injected_channel] > NUM_ENVELOPES-1) {envelopeSelections[injected_channel] = 0;}
@@ -352,7 +360,7 @@ void updateCCParameters(int control_idx) {
 				updateEnvelopeDisp(injected_channel);
 			}
 			break;
-		case 29:
+		case 30:
 			if (!value) {break;}
 			if (inject_channel) {
 				if (envelopeSelections[injected_channel]-- == 0) {envelopeSelections[injected_channel] = NUM_ENVELOPES-1;}

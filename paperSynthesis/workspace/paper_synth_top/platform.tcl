@@ -131,3 +131,9 @@ platform config -updatehw {C:/Users/bauer/Documents/VivadoProjects/ece385-final-
 platform generate -domains 
 platform clean
 platform generate
+platform config -updatehw {C:/Users/bauer/Documents/VivadoProjects/ece385-final-project/paperSynthesis/paper_synth_top.xsa}
+platform clean
+platform generate
+platform active {paper_synth_top}
+platform config -updatehw {C:/Users/bauer/Documents/VivadoProjects/ece385-final-project/paperSynthesis/paper_synth_top.xsa}
+platform generate -domains 

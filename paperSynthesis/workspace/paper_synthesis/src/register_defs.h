@@ -28,6 +28,7 @@
 #define CAM_OVERLAY		0x018	// Byte offset to overlay register			(RW)
 
 #define OSC_BASE 		XPAR_OSCILLATOR_BANK_0_S00_AXI_BASEADDR
+#define OSC_VOLUME		0x004	// Master volume, Q1.15: 0x8000 = 1.0 (reset), 0xFFFF = ~2.0	(RW)
 #define OSC_WAVETABLE	0x2000	// Byte offset to wavetables				(W)
 #define OSC_WAVE_SIZE	0x800	// # of bytes dedicated to each wavetable
 #define OSC_ENV_A		0x020	// Byte offset to attack registers			(RW)
